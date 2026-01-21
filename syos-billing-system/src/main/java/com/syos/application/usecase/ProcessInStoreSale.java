@@ -1,0 +1,100 @@
+package com.syos.application.usecase;
+
+import com.syos.domain.model.*;
+import com.syos.domain.repository.*;
+import com.syos.domain.service.DiscountCalculator;
+import com.syos.infrastructure.service.StockManager;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public class ProcessInStoreSale {
+    private final ItemRepository itemRepository;
+    private final BillRepository billRepository;
+    private final TransactionRepository transactionRepository;
+    private final StockManager stockManager;
+    private final DiscountCalculator discountCalculator;
+
+    public ProcessInStoreSale(ItemRepository itemRepository,
+                              BillRepository billRepository,
+                              TransactionRepository transactionRepository,
+                              StockManager stockManager,
+                              DiscountCalculator discountCalculator) {
+        if (itemRepository == null) throw new IllegalArgumentException("Item repository cannot be null");
+        if (billRepository == null) throw new IllegalArgumentException("Bill repository cannot be null");
+        if (transactionRepository == null) throw new IllegalArgumentException("Transaction repository cannot be null");
+        if (stockManager == null) throw new IllegalArgumentException("Stock manager cannot be null");
+        if (discountCalculator == null) throw new IllegalArgumentException("Discount calculator cannot be null");
+        
+        this.itemRepository = itemRepository;
+        this.billRepository = billRepository;
+        this.transactionRepository = transactionRepository;
+        this.stockManager = stockManager;
+        this.discountCalculator = discountCalculator;
+    }
+
+    public Bill execute(Map<ItemCode, Integer> itemsWithQuantities, Money cashTendered, LocalDate date) {
+        if (itemsWithQuantities == null || itemsWithQuantities.isEmpty()) {
+            throw new IllegalArgumentException("Items cannot be null or empty");
+        }
+        if (cashTendered == null) {
+            throw new IllegalArgumentException("Cash tendered cannot be null");
+        }
+        if (date == null) {
+            throw new IllegalArgumentException("Date cannot be null");
+        }
+
+        List<BillItem> billItems = new ArrayList<>();
+        Money fullPrice = Money.zero();
+
+        for (Map.Entry<ItemCode, Integer> entry : itemsWithQuantities.entrySet()) {
+            ItemCode itemCode = entry.getKey();
+            int quantity = entry.getValue();
+
+            Item item = itemRepository.findByCode(itemCode)
+                    .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemCode));
+
+            stockManager.reduceShelfStock(itemCode, quantity, date);
+
+            Money itemTotal = item.calculateTotal(quantity);
+            fullPrice = fullPrice.add(itemTotal);
+
+            billItems.add(new BillItem(itemCode, item.getName(), quantity, item.getUnitPrice(), itemTotal));
+        }
+
+        Money discount = discountCalculator.calculateDiscount(fullPrice);
+        Money finalAmount = fullPrice.subtract(discount);
+        Money change = cashTendered.subtract(finalAmount);
+
+        if (change.isLessThan(Money.zero())) {
+            throw new IllegalArgumentException("Insufficient cash. Required: " + finalAmount + ", Provided: " + cashTendered);
+        }
+
+        int serialNumber = billRepository.getNextSerialNumber();
+        Bill.Builder billBuilder = Bill.builder()
+                .serialNumber(serialNumber)
+                .date(date)
+                .type(TransactionType.IN_STORE)
+                .fullPrice(fullPrice)
+                .discount(discount)
+                .cashTendered(cashTendered)
+                .change(change)
+                .userId("CASHIER");
+
+        for (BillItem item : billItems) {
+            billBuilder.addItem(item);
+        }
+
+        Bill bill = billBuilder.build();
+
+        billRepository.save(bill);
+
+        Transaction transaction = com.syos.domain.factory.TransactionFactory.create(
+                serialNumber, date, TransactionType.IN_STORE, "CASHIER");
+        transactionRepository.save(transaction);
+
+        return bill;
+    }
+}
