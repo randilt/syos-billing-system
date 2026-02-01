@@ -91,8 +91,8 @@ public class ProcessInStoreSale {
 
         billRepository.save(bill);
 
-        Transaction transaction = com.syos.domain.factory.TransactionFactory.create(
-                serialNumber, date, TransactionType.IN_STORE, "CASHIER");
+    String transactionId = transactionRepository.nextTransactionId();
+    Transaction transaction = new Transaction(transactionId, serialNumber, date, TransactionType.IN_STORE, "CASHIER");
         transactionRepository.save(transaction);
 
         return bill;

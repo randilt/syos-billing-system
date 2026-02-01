@@ -20,10 +20,12 @@ import java.util.Optional;
 
 public class JdbcBillRepository implements BillRepository {
     private final DatabaseManager databaseManager;
+    private final JdbcSequenceGenerator sequenceGenerator;
 
     public JdbcBillRepository(DatabaseManager databaseManager) {
         if (databaseManager == null) throw new IllegalArgumentException("Database manager cannot be null");
         this.databaseManager = databaseManager;
+        this.sequenceGenerator = new JdbcSequenceGenerator(databaseManager);
     }
 
     @Override
@@ -132,17 +134,7 @@ public class JdbcBillRepository implements BillRepository {
 
     @Override
     public int getNextSerialNumber() {
-        String sql = "SELECT COALESCE(MAX(serial_number), 0) + 1 AS next_serial FROM bills";
-        try (Connection connection = databaseManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet resultSet = statement.executeQuery()) {
-            if (resultSet.next()) {
-                return resultSet.getInt("next_serial");
-            }
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Failed to calculate next serial number", ex);
-        }
-        return 1;
+        return sequenceGenerator.getNextId("BILL_SERIAL");
     }
 
     private List<Bill> queryBills(String sql, StatementConfigurer configurer) {

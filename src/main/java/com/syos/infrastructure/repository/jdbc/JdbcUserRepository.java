@@ -12,10 +12,12 @@ import java.util.Optional;
 
 public class JdbcUserRepository implements UserRepository {
     private final DatabaseManager databaseManager;
+    private final JdbcSequenceGenerator sequenceGenerator;
 
     public JdbcUserRepository(DatabaseManager databaseManager) {
         if (databaseManager == null) throw new IllegalArgumentException("Database manager cannot be null");
         this.databaseManager = databaseManager;
+        this.sequenceGenerator = new JdbcSequenceGenerator(databaseManager);
     }
 
     @Override
@@ -68,20 +70,9 @@ public class JdbcUserRepository implements UserRepository {
     }
 
     @Override
-    public synchronized String nextUserId() {
-        String sql = "SELECT user_id FROM users WHERE user_id LIKE 'USER-%' ORDER BY user_id DESC LIMIT 1";
-        try (Connection connection = databaseManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet resultSet = statement.executeQuery()) {
-            if (resultSet.next()) {
-                String lastId = resultSet.getString("user_id");
-                int nextValue = parseNextIdValue(lastId);
-                return String.format("USER-%06d", nextValue);
-            }
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Failed to generate next user id", ex);
-        }
-        return "USER-000001";
+    public String nextUserId() {
+        int nextValue = sequenceGenerator.getNextId("USER_ID");
+        return String.format("USER-%06d", nextValue);
     }
 
     private User mapUser(ResultSet resultSet) throws SQLException {
@@ -91,15 +82,4 @@ public class JdbcUserRepository implements UserRepository {
         return new User(userId, username, email);
     }
 
-    private int parseNextIdValue(String userId) {
-        if (userId == null || !userId.startsWith("USER-")) {
-            return 1;
-        }
-        try {
-            int current = Integer.parseInt(userId.substring("USER-".length()));
-            return current + 1;
-        } catch (NumberFormatException ex) {
-            return 1;
-        }
-    }
 }

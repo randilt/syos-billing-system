@@ -1,6 +1,5 @@
 package com.syos.testutil;
 
-import com.syos.domain.factory.TransactionFactory;
 import com.syos.infrastructure.config.DatabaseManager;
 import org.flywaydb.core.Flyway;
 
@@ -59,6 +58,5 @@ public final class TestDatabaseSupport {
         } catch (SQLException ex) {
             throw new IllegalStateException("Failed to reset database", ex);
         }
-        TransactionFactory.reset();
     }
 }

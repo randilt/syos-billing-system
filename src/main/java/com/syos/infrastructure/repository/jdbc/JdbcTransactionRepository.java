@@ -15,10 +15,12 @@ import java.util.List;
 
 public class JdbcTransactionRepository implements TransactionRepository {
     private final DatabaseManager databaseManager;
+    private final JdbcSequenceGenerator sequenceGenerator;
 
     public JdbcTransactionRepository(DatabaseManager databaseManager) {
         if (databaseManager == null) throw new IllegalArgumentException("Database manager cannot be null");
         this.databaseManager = databaseManager;
+        this.sequenceGenerator = new JdbcSequenceGenerator(databaseManager);
     }
 
     @Override
@@ -39,6 +41,12 @@ public class JdbcTransactionRepository implements TransactionRepository {
         } catch (SQLException ex) {
             throw new IllegalStateException("Failed to save transaction", ex);
         }
+    }
+
+    @Override
+    public String nextTransactionId() {
+        int nextValue = sequenceGenerator.getNextId("TXN_ID");
+        return String.format("TXN-%06d", nextValue);
     }
 
     @Override

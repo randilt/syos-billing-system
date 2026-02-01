@@ -97,13 +97,12 @@ class ConcurrencyIntegrationTest {
         AtomicInteger successCount = new AtomicInteger();
         AtomicInteger failureCount = new AtomicInteger();
 
-        Map<ItemCode, Integer> items = new HashMap<>();
-        items.put(itemCode, 1);
-
         for (int i = 0; i < threads; i++) {
             executor.submit(() -> {
                 try {
                     startLatch.await();
+                    Map<ItemCode, Integer> items = new HashMap<>();
+                    items.put(itemCode, 1);
                     Bill bill = processOnlineSale.execute(user.getUserId(), items, today);
                     assertEquals(TransactionType.ONLINE, bill.getType());
                     successCount.incrementAndGet();
@@ -148,13 +147,12 @@ class ConcurrencyIntegrationTest {
         AtomicInteger onlineSuccess = new AtomicInteger();
         AtomicInteger onlineFailure = new AtomicInteger();
 
-        Map<ItemCode, Integer> items = new HashMap<>();
-        items.put(itemCode, 1);
-
         for (int i = 0; i < 10; i++) {
             executor.submit(() -> {
                 try {
                     startLatch.await();
+                    Map<ItemCode, Integer> items = new HashMap<>();
+                    items.put(itemCode, 1);
                     processInStoreSale.execute(items, Money.of(10.0), today);
                     inStoreSuccess.incrementAndGet();
                 } catch (Exception ex) {
@@ -169,6 +167,8 @@ class ConcurrencyIntegrationTest {
             executor.submit(() -> {
                 try {
                     startLatch.await();
+                    Map<ItemCode, Integer> items = new HashMap<>();
+                    items.put(itemCode, 1);
                     processOnlineSale.execute(user.getUserId(), items, today);
                     onlineSuccess.incrementAndGet();
                 } catch (Exception ex) {

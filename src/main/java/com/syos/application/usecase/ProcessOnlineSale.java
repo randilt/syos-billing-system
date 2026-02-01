@@ -94,8 +94,8 @@ public class ProcessOnlineSale {
         Bill bill = billBuilder.build();
         billRepository.save(bill);
 
-        Transaction transaction = com.syos.domain.factory.TransactionFactory.create(
-                serialNumber, date, TransactionType.ONLINE, userId);
+    String transactionId = transactionRepository.nextTransactionId();
+    Transaction transaction = new Transaction(transactionId, serialNumber, date, TransactionType.ONLINE, userId);
         transactionRepository.save(transaction);
 
         return bill;

@@ -27,7 +27,7 @@ public class App {
         System.out.println("SYOS Billing and Stock Management System");
         System.out.println("========================================\n");
 
-        LocalDate today = LocalDate.now();
+    LocalDate today = LocalDate.now();
         DatabaseManager databaseManager = DatabaseManager.getInstance();
         Flyway.configure()
                 .dataSource(databaseManager.getDataSource())
@@ -50,74 +50,56 @@ public class App {
         RegisterUser registerUser = new RegisterUser(userRepository);
         ProcessInStoreSale processInStoreSale = new ProcessInStoreSale(
                 itemRepository, billRepository, transactionRepository, stockManager, discountCalculator);
-    ProcessOnlineSale processOnlineSale = new ProcessOnlineSale(
-        itemRepository, billRepository, transactionRepository, onlineStockRepository,
-        userRepository, discountCalculator);
+        ProcessOnlineSale processOnlineSale = new ProcessOnlineSale(
+                itemRepository, billRepository, transactionRepository, onlineStockRepository,
+                userRepository, discountCalculator);
 
-    ensureInitialShelfStock(stockManager, shelfStockRepository, today);
+        ensureInitialShelfStock(stockManager, shelfStockRepository, today);
 
         System.out.println("=== INITIALIZATION COMPLETE ===\n");
 
-        User user1 = registerUser.execute("john_doe", "john@example.com");
-        System.out.println("Registered user: " + user1.getUserId() + " - " + user1.getUsername());
-
-        System.out.println("\n=== PROCESSING IN-STORE SALE ===");
-        Map<ItemCode, Integer> inStoreItems = new HashMap<>();
-        inStoreItems.put(ItemCode.of("APPLE001"), 5);
-        inStoreItems.put(ItemCode.of("BREAD001"), 2);
-        
-        Bill inStoreBill = processInStoreSale.execute(inStoreItems, Money.of(50.00), today);
         BillPrinter billPrinter = new BillPrinter();
-        billPrinter.print(inStoreBill);
-
-        System.out.println("\n=== PROCESSING ONLINE SALE ===");
-        Map<ItemCode, Integer> onlineItems = new HashMap<>();
-        onlineItems.put(ItemCode.of("MILK001"), 3);
-        onlineItems.put(ItemCode.of("EGG001"), 2);
-        
-        Bill onlineBill = processOnlineSale.execute(user1.getUserId(), onlineItems, today);
-        billPrinter.print(onlineBill);
-
-        System.out.println("\n=== GENERATING REPORTS ===");
         ReportPrinter reportPrinter = new ReportPrinter();
+        Scanner scanner = new Scanner(System.in);
+        boolean running = true;
 
-        DailySalesReport dailySalesAll = new DailySalesReport(billRepository, itemRepository, today, null);
-        dailySalesAll.generate();
-        reportPrinter.print(dailySalesAll);
+        while (running) {
+            System.out.println("\n=== MAIN MENU ===");
+            System.out.println("1. In-Store Sale");
+            System.out.println("2. Online Sale");
+            System.out.println("3. Reports");
+            System.out.println("4. Register User");
+            System.out.println("5. Exit");
+            System.out.print("Select an option: ");
 
-        DailySalesReport dailySalesInStore = new DailySalesReport(billRepository, itemRepository, today, TransactionType.IN_STORE);
-        dailySalesInStore.generate();
-        reportPrinter.print(dailySalesInStore);
+            String choice = scanner.nextLine().trim();
+            try {
+                switch (choice) {
+                    case "1":
+                        processInStore(scanner, processInStoreSale, billPrinter, today);
+                        break;
+                    case "2":
+                        processOnline(scanner, processOnlineSale, billPrinter, today);
+                        break;
+                    case "3":
+                        showReports(scanner, reportPrinter, billRepository, itemRepository,
+                                storeStockRepository, shelfStockRepository, onlineStockRepository, stockManager, today);
+                        break;
+                    case "4":
+                        registerUser(scanner, registerUser);
+                        break;
+                    case "5":
+                        running = false;
+                        break;
+                    default:
+                        System.out.println("Invalid choice. Please try again.");
+                }
+            } catch (Exception ex) {
+                System.out.println("Error: " + ex.getMessage());
+            }
+        }
 
-        DailySalesReport dailySalesOnline = new DailySalesReport(billRepository, itemRepository, today, TransactionType.ONLINE);
-        dailySalesOnline.generate();
-        reportPrinter.print(dailySalesOnline);
-
-        ReshelvingReport reshelvingReport = new ReshelvingReport(stockManager, itemRepository, today);
-        reshelvingReport.generate();
-        reportPrinter.print(reshelvingReport);
-
-        ReorderReport reorderReport = new ReorderReport(storeStockRepository, itemRepository, 50);
-        reorderReport.generate();
-        reportPrinter.print(reorderReport);
-
-        StockReport stockReport = new StockReport(storeStockRepository, itemRepository, today);
-        stockReport.generate();
-        reportPrinter.print(stockReport);
-
-        StockReport shelfStockReport = new StockReport(shelfStockRepository, itemRepository, today);
-        shelfStockReport.generate();
-        reportPrinter.print(shelfStockReport);
-
-        StockReport onlineStockReport = new StockReport(onlineStockRepository, itemRepository, today);
-        onlineStockReport.generate();
-        reportPrinter.print(onlineStockReport);
-
-        BillReport billReportAll = new BillReport(billRepository, null);
-        billReportAll.generate();
-        reportPrinter.print(billReportAll);
-
-        System.out.println("\n=== DEMONSTRATION COMPLETE ===");
+        System.out.println("\n=== APPLICATION EXITED ===");
     }
 
     private static void ensureInitialShelfStock(StockManager stockManager,
@@ -135,5 +117,116 @@ public class App {
         if (shelfStockRepository.getTotalStock(ItemCode.of("EGG001")) == 0) {
             stockManager.moveToShelf(ItemCode.of("EGG001"), 60, today);
         }
+    }
+
+    private static void processInStore(Scanner scanner, ProcessInStoreSale useCase, BillPrinter billPrinter, LocalDate today) {
+        Map<ItemCode, Integer> items = readItems(scanner);
+        System.out.print("Enter cash tendered: ");
+        Money cash = Money.of(Double.parseDouble(scanner.nextLine().trim()));
+        Bill bill = useCase.execute(items, cash, today);
+        billPrinter.print(bill);
+    }
+
+    private static void processOnline(Scanner scanner, ProcessOnlineSale useCase, BillPrinter billPrinter, LocalDate today) {
+        System.out.print("Enter user ID: ");
+        String userId = scanner.nextLine().trim();
+        Map<ItemCode, Integer> items = readItems(scanner);
+        Bill bill = useCase.execute(userId, items, today);
+        billPrinter.print(bill);
+    }
+
+    private static Map<ItemCode, Integer> readItems(Scanner scanner) {
+        Map<ItemCode, Integer> items = new HashMap<>();
+        while (true) {
+            System.out.print("Enter item code (or 'done'): ");
+            String codeInput = scanner.nextLine().trim();
+            if (codeInput.equalsIgnoreCase("done")) {
+                break;
+            }
+            System.out.print("Enter quantity: ");
+            int quantity = Integer.parseInt(scanner.nextLine().trim());
+            items.put(ItemCode.of(codeInput), quantity);
+        }
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("No items provided");
+        }
+        return items;
+    }
+
+    private static void showReports(Scanner scanner, ReportPrinter reportPrinter,
+                                    BillRepository billRepository, ItemRepository itemRepository,
+                                    StockBatchRepository storeStockRepository, StockBatchRepository shelfStockRepository,
+                                    StockBatchRepository onlineStockRepository, StockManager stockManager, LocalDate today) {
+        System.out.println("\n=== REPORTS ===");
+        System.out.println("1. Daily Sales (All)");
+        System.out.println("2. Daily Sales (In-Store)");
+        System.out.println("3. Daily Sales (Online)");
+        System.out.println("4. Reshelving Report");
+        System.out.println("5. Reorder Report");
+        System.out.println("6. Stock Report (Store)");
+        System.out.println("7. Stock Report (Shelf)");
+        System.out.println("8. Stock Report (Online)");
+        System.out.println("9. Bill Report (All)");
+        System.out.print("Select report: ");
+
+        String choice = scanner.nextLine().trim();
+        switch (choice) {
+            case "1":
+                DailySalesReport dailySalesAll = new DailySalesReport(billRepository, itemRepository, today, null);
+                dailySalesAll.generate();
+                reportPrinter.print(dailySalesAll);
+                break;
+            case "2":
+                DailySalesReport dailySalesInStore = new DailySalesReport(billRepository, itemRepository, today, TransactionType.IN_STORE);
+                dailySalesInStore.generate();
+                reportPrinter.print(dailySalesInStore);
+                break;
+            case "3":
+                DailySalesReport dailySalesOnline = new DailySalesReport(billRepository, itemRepository, today, TransactionType.ONLINE);
+                dailySalesOnline.generate();
+                reportPrinter.print(dailySalesOnline);
+                break;
+            case "4":
+                ReshelvingReport reshelvingReport = new ReshelvingReport(stockManager, itemRepository, today);
+                reshelvingReport.generate();
+                reportPrinter.print(reshelvingReport);
+                break;
+            case "5":
+                ReorderReport reorderReport = new ReorderReport(storeStockRepository, itemRepository, 50);
+                reorderReport.generate();
+                reportPrinter.print(reorderReport);
+                break;
+            case "6":
+                StockReport stockReport = new StockReport(storeStockRepository, itemRepository, today);
+                stockReport.generate();
+                reportPrinter.print(stockReport);
+                break;
+            case "7":
+                StockReport shelfStockReport = new StockReport(shelfStockRepository, itemRepository, today);
+                shelfStockReport.generate();
+                reportPrinter.print(shelfStockReport);
+                break;
+            case "8":
+                StockReport onlineStockReport = new StockReport(onlineStockRepository, itemRepository, today);
+                onlineStockReport.generate();
+                reportPrinter.print(onlineStockReport);
+                break;
+            case "9":
+                BillReport billReportAll = new BillReport(billRepository, null);
+                billReportAll.generate();
+                reportPrinter.print(billReportAll);
+                break;
+            default:
+                System.out.println("Invalid report choice.");
+        }
+    }
+
+    private static void registerUser(Scanner scanner, RegisterUser registerUser) {
+        System.out.print("Enter username: ");
+        String username = scanner.nextLine().trim();
+        System.out.print("Enter email: ");
+        String email = scanner.nextLine().trim();
+        User user = registerUser.execute(username, email);
+        System.out.println("Registered user: " + user.getUserId() + " - " + user.getUsername());
     }
 }

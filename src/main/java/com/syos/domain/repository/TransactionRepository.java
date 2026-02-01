@@ -8,6 +8,7 @@ import java.util.List;
 
 public interface TransactionRepository {
     void save(Transaction transaction);
+    String nextTransactionId();
     List<Transaction> findAll();
     List<Transaction> findByDate(LocalDate date);
     List<Transaction> findByType(TransactionType type);
