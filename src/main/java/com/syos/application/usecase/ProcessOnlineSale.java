@@ -50,8 +50,7 @@ public class ProcessOnlineSale {
     this.transactionManager = transactionManager;
   }
 
-  public synchronized Bill execute(
-      String userId, Map<ItemCode, Integer> itemsWithQuantities, LocalDate date) {
+  public Bill execute(String userId, Map<ItemCode, Integer> itemsWithQuantities, LocalDate date) {
     if (userId == null || userId.trim().isEmpty()) {
       throw new IllegalArgumentException("User ID cannot be null or empty");
     }
@@ -79,7 +78,12 @@ public class ProcessOnlineSale {
                     .findByCode(itemCode)
                     .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemCode));
 
-            int availableStock = onlineStockRepository.getTotalStock(itemCode);
+            List<StockBatch> batches = onlineStockRepository.findByItemCode(itemCode);
+            int availableStock =
+                batches.stream()
+                    .filter(batch -> !batch.isExpired(date))
+                    .mapToInt(StockBatch::getQuantity)
+                    .sum();
             if (availableStock < quantity) {
               throw new IllegalStateException(
                   "Insufficient online stock for item: "
@@ -90,7 +94,7 @@ public class ProcessOnlineSale {
                       + quantity);
             }
 
-            reduceOnlineStock(itemCode, quantity, date);
+            reduceOnlineStock(batches, itemCode, quantity, date);
 
             Money itemTotal = item.calculateTotal(quantity);
             fullPrice = fullPrice.add(itemTotal);
@@ -127,8 +131,8 @@ public class ProcessOnlineSale {
         });
   }
 
-  private void reduceOnlineStock(ItemCode itemCode, int quantity, LocalDate currentDate) {
-    List<StockBatch> batches = onlineStockRepository.findByItemCode(itemCode);
+  private void reduceOnlineStock(
+      List<StockBatch> batches, ItemCode itemCode, int quantity, LocalDate currentDate) {
     int remaining = quantity;
 
     while (remaining > 0 && !batches.isEmpty()) {

@@ -114,7 +114,9 @@ public class ApplicationContext {
     CliState state = new CliState();
 
     Map<String, Command> commands = new LinkedHashMap<>();
-    commands.put("1", new InStoreSaleCommand(processInStoreSale, billPrinter, scanner, today));
+    commands.put(
+        "1",
+        new InStoreSaleCommand(processInStoreSale, billPrinter, itemRepository, scanner, today));
     commands.put("2", new OnlineSaleCommand(processOnlineSale, billPrinter, scanner, today));
     commands.put(
         "3",
