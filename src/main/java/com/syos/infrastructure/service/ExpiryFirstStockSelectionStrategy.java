@@ -9,6 +9,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Strategy Pattern: selects stock batches using expiry-first ordering.
+ */
 public class ExpiryFirstStockSelectionStrategy implements StockSelectionStrategy {
     @Override
     public StockBatch selectBatch(List<StockBatch> batches, ItemCode itemCode, int quantity, LocalDate currentDate) {

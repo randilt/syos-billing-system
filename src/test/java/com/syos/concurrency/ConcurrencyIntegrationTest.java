@@ -5,6 +5,7 @@ import com.syos.application.usecase.ProcessInStoreSale;
 import com.syos.application.usecase.ProcessOnlineSale;
 import com.syos.application.usecase.RegisterUser;
 import com.syos.domain.factory.ItemFactory;
+import com.syos.domain.event.EventPublisher;
 import com.syos.domain.model.Bill;
 import com.syos.domain.model.ItemCode;
 import com.syos.domain.model.Money;
@@ -22,6 +23,7 @@ import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcUserRepository;
+import com.syos.infrastructure.event.StockUpdateListener;
 import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.testutil.TestDatabaseSupport;
@@ -53,6 +55,7 @@ class ConcurrencyIntegrationTest {
     private ProcessOnlineSale processOnlineSale;
     private ProcessInStoreSale processInStoreSale;
     private StockManager stockManager;
+    private EventPublisher eventPublisher;
     private LocalDate today;
 
     @BeforeAll
@@ -74,10 +77,12 @@ class ConcurrencyIntegrationTest {
         discountCalculator = new PercentageDiscountCalculator(5.0);
         stockManager = new StockManager(storeStockRepository, shelfStockRepository,
                 new ExpiryFirstStockSelectionStrategy());
+    eventPublisher = new EventPublisher();
+    eventPublisher.register(new StockUpdateListener(stockManager));
         processOnlineSale = new ProcessOnlineSale(itemRepository, billRepository, transactionRepository,
                 onlineStockRepository, userRepository, discountCalculator);
         processInStoreSale = new ProcessInStoreSale(itemRepository, billRepository, transactionRepository,
-                stockManager, discountCalculator);
+        discountCalculator, eventPublisher);
         today = LocalDate.now();
     }
 

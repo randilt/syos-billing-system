@@ -3,6 +3,7 @@ package com.syos;
 import com.syos.application.usecase.*;
 import com.syos.application.usecase.report.*;
 import com.syos.domain.model.*;
+import com.syos.domain.event.EventPublisher;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
@@ -13,6 +14,7 @@ import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcUserRepository;
+import com.syos.infrastructure.event.StockUpdateListener;
 import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.presentation.BillPrinter;
@@ -48,8 +50,11 @@ public class App {
         DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
 
         RegisterUser registerUser = new RegisterUser(userRepository);
-        ProcessInStoreSale processInStoreSale = new ProcessInStoreSale(
-                itemRepository, billRepository, transactionRepository, stockManager, discountCalculator);
+    EventPublisher eventPublisher = new EventPublisher();
+    eventPublisher.register(new StockUpdateListener(stockManager));
+
+    ProcessInStoreSale processInStoreSale = new ProcessInStoreSale(
+        itemRepository, billRepository, transactionRepository, discountCalculator, eventPublisher);
         ProcessOnlineSale processOnlineSale = new ProcessOnlineSale(
                 itemRepository, billRepository, transactionRepository, onlineStockRepository,
                 userRepository, discountCalculator);

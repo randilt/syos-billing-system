@@ -7,8 +7,10 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/**
+ * Singleton Pattern: ensures a single, shared connection pool across the application.
+ */
 public final class DatabaseManager {
-    // Singleton Pattern: ensures a single, shared connection pool across the application.
     private static volatile DatabaseManager instance;
     private final HikariDataSource dataSource;
 

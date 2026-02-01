@@ -5,6 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Template Method Pattern: defines the report generation skeleton while delegating data creation to subclasses.
+ */
 public abstract class AbstractReport implements Report {
     protected List<Map<String, Object>> data = new ArrayList<>();
 

@@ -119,6 +119,7 @@ public class ProcessOnlineSale {
 
             int toReduce = Math.min(remaining, batch.getQuantity());
             batch.reduceQuantity(toReduce);
+            onlineStockRepository.save(batch);
             remaining -= toReduce;
 
             if (!batch.hasQuantity()) {

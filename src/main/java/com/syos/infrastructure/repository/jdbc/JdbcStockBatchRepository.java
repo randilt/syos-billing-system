@@ -112,44 +112,7 @@ public class JdbcStockBatchRepository implements StockBatchRepository {
         LocalDate purchaseDate = resultSet.getDate("purchase_date").toLocalDate();
         LocalDate expiryDate = resultSet.getDate("expiry_date").toLocalDate();
         int quantity = resultSet.getInt("quantity");
-        return new ManagedStockBatch(batchId, itemCode, purchaseDate, expiryDate, quantity, this);
-    }
-
-    private void updateQuantity(String batchId, int quantity) {
-        String sql = "UPDATE stock_batches SET quantity = ? WHERE batch_id = ? AND stock_type = ?";
-        try (Connection connection = databaseManager.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, quantity);
-            statement.setString(2, batchId);
-            statement.setString(3, stockType);
-            statement.executeUpdate();
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Failed to update stock quantity", ex);
-        }
-    }
-
-    private static final class ManagedStockBatch extends StockBatch {
-        private final JdbcStockBatchRepository repository;
-
-        private ManagedStockBatch(String batchId, ItemCode itemCode, LocalDate purchaseDate,
-                                  LocalDate expiryDate, int quantity, JdbcStockBatchRepository repository) {
-            super(batchId, itemCode, purchaseDate, expiryDate, quantity);
-            this.repository = repository;
-        }
-
-        @Override
-        public int reduceQuantity(int amount) {
-            int newQuantity = super.reduceQuantity(amount);
-            repository.updateQuantity(getBatchId(), newQuantity);
-            return newQuantity;
-        }
-
-        @Override
-        public int addQuantity(int amount) {
-            int newQuantity = super.addQuantity(amount);
-            repository.updateQuantity(getBatchId(), newQuantity);
-            return newQuantity;
-        }
+        return new StockBatch(batchId, itemCode, purchaseDate, expiryDate, quantity);
     }
 
     @FunctionalInterface

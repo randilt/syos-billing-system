@@ -1,9 +1,10 @@
 package com.syos.application.usecase;
 
 import com.syos.domain.model.*;
+import com.syos.domain.event.EventPublisher;
+import com.syos.domain.event.SaleEvent;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
-import com.syos.infrastructure.service.StockManager;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -14,25 +15,25 @@ public class ProcessInStoreSale {
     private final ItemRepository itemRepository;
     private final BillRepository billRepository;
     private final TransactionRepository transactionRepository;
-    private final StockManager stockManager;
     private final DiscountCalculator discountCalculator;
+    private final EventPublisher eventPublisher;
 
     public ProcessInStoreSale(ItemRepository itemRepository,
                               BillRepository billRepository,
                               TransactionRepository transactionRepository,
-                              StockManager stockManager,
-                              DiscountCalculator discountCalculator) {
+                              DiscountCalculator discountCalculator,
+                              EventPublisher eventPublisher) {
         if (itemRepository == null) throw new IllegalArgumentException("Item repository cannot be null");
         if (billRepository == null) throw new IllegalArgumentException("Bill repository cannot be null");
         if (transactionRepository == null) throw new IllegalArgumentException("Transaction repository cannot be null");
-        if (stockManager == null) throw new IllegalArgumentException("Stock manager cannot be null");
         if (discountCalculator == null) throw new IllegalArgumentException("Discount calculator cannot be null");
+        if (eventPublisher == null) throw new IllegalArgumentException("Event publisher cannot be null");
         
         this.itemRepository = itemRepository;
         this.billRepository = billRepository;
         this.transactionRepository = transactionRepository;
-        this.stockManager = stockManager;
         this.discountCalculator = discountCalculator;
+        this.eventPublisher = eventPublisher;
     }
 
     public Bill execute(Map<ItemCode, Integer> itemsWithQuantities, Money cashTendered, LocalDate date) {
@@ -55,8 +56,6 @@ public class ProcessInStoreSale {
 
             Item item = itemRepository.findByCode(itemCode)
                     .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemCode));
-
-            stockManager.reduceShelfStock(itemCode, quantity, date);
 
             Money itemTotal = item.calculateTotal(quantity);
             fullPrice = fullPrice.add(itemTotal);
@@ -90,6 +89,8 @@ public class ProcessInStoreSale {
         Bill bill = billBuilder.build();
 
         billRepository.save(bill);
+
+    eventPublisher.publish(new SaleEvent(bill));
 
     String transactionId = transactionRepository.nextTransactionId();
     Transaction transaction = new Transaction(transactionId, serialNumber, date, TransactionType.IN_STORE, "CASHIER");

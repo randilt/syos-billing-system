@@ -2,6 +2,7 @@ package com.syos.application.usecase.report;
 
 import com.syos.application.usecase.AddStock;
 import com.syos.application.usecase.ProcessInStoreSale;
+import com.syos.domain.event.EventPublisher;
 import com.syos.domain.factory.ItemFactory;
 import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
@@ -11,6 +12,7 @@ import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
+import com.syos.infrastructure.event.StockUpdateListener;
 import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.testutil.TestDatabaseSupport;
@@ -68,12 +70,14 @@ class DailySalesReportTest {
     }
 
     private void createTestBills() {
-    var databaseManager = TestDatabaseSupport.databaseManager();
-    StockBatchRepository storeStock = new JdbcStockBatchRepository(databaseManager, "STORE");
-    StockBatchRepository shelfStock = new JdbcStockBatchRepository(databaseManager, "SHELF");
+        var databaseManager = TestDatabaseSupport.databaseManager();
+        StockBatchRepository storeStock = new JdbcStockBatchRepository(databaseManager, "STORE");
+        StockBatchRepository shelfStock = new JdbcStockBatchRepository(databaseManager, "SHELF");
         StockManager stockManager = new StockManager(storeStock, shelfStock, new ExpiryFirstStockSelectionStrategy());
         DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
-    TransactionRepository transactionRepository = new JdbcTransactionRepository(databaseManager);
+        TransactionRepository transactionRepository = new JdbcTransactionRepository(databaseManager);
+        EventPublisher eventPublisher = new EventPublisher();
+        eventPublisher.register(new StockUpdateListener(stockManager));
 
         AddStock addStock = new AddStock(storeStock);
         addStock.execute(ItemCode.of("APPLE001"), today, today.plusDays(7), 100);
@@ -81,8 +85,8 @@ class DailySalesReportTest {
         stockManager.moveToShelf(ItemCode.of("APPLE001"), 50, today);
         stockManager.moveToShelf(ItemCode.of("BREAD001"), 50, today);
 
-        ProcessInStoreSale processSale = new ProcessInStoreSale(itemRepository, billRepository, 
-                transactionRepository, stockManager, discountCalculator);
+    ProcessInStoreSale processSale = new ProcessInStoreSale(itemRepository, billRepository,
+        transactionRepository, discountCalculator, eventPublisher);
 
         Map<ItemCode, Integer> items = new HashMap<>();
         items.put(ItemCode.of("APPLE001"), 5);

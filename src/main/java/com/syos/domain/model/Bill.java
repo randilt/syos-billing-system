@@ -73,6 +73,9 @@ public class Bill {
         return new Builder();
     }
 
+    /**
+     * Builder Pattern: constructs immutable Bill instances with a fluent API.
+     */
     public static class Builder {
         private int serialNumber;
         private LocalDate date;

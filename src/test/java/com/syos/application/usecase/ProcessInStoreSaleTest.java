@@ -2,6 +2,7 @@ package com.syos.application.usecase;
 
 import com.syos.domain.factory.ItemFactory;
 import com.syos.domain.model.*;
+import com.syos.domain.event.EventPublisher;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
@@ -9,6 +10,7 @@ import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
+import com.syos.infrastructure.event.StockUpdateListener;
 import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.testutil.TestDatabaseSupport;
@@ -29,6 +31,7 @@ class ProcessInStoreSaleTest {
     private StockBatchRepository storeStockRepository;
     private StockBatchRepository shelfStockRepository;
     private StockManager stockManager;
+    private EventPublisher eventPublisher;
     private DiscountCalculator discountCalculator;
     private ProcessInStoreSale processInStoreSale;
     private LocalDate today;
@@ -49,9 +52,11 @@ class ProcessInStoreSaleTest {
         shelfStockRepository = new JdbcStockBatchRepository(databaseManager, "SHELF");
         stockManager = new StockManager(storeStockRepository, shelfStockRepository, 
                 new ExpiryFirstStockSelectionStrategy());
+    eventPublisher = new EventPublisher();
+    eventPublisher.register(new StockUpdateListener(stockManager));
         discountCalculator = new PercentageDiscountCalculator(5.0);
         processInStoreSale = new ProcessInStoreSale(itemRepository, billRepository, 
-                transactionRepository, stockManager, discountCalculator);
+        transactionRepository, discountCalculator, eventPublisher);
         today = LocalDate.now();
 
         Item item = ItemFactory.create(ItemCode.of("APPLE001"), "Red Apples", 2.50);
