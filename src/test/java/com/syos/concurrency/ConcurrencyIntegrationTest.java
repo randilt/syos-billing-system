@@ -87,7 +87,8 @@ class ConcurrencyIntegrationTest {
             transactionRepository,
             onlineStockRepository,
             userRepository,
-            discountCalculator);
+            discountCalculator,
+            new JdbcTransactionManager(databaseManager));
     processInStoreSale =
         new ProcessInStoreSale(
             itemRepository,

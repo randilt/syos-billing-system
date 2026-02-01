@@ -7,6 +7,7 @@ import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
+import com.syos.infrastructure.config.JdbcTransactionManager;
 import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
@@ -53,7 +54,8 @@ class ProcessOnlineSaleTest {
             transactionRepository,
             onlineStockRepository,
             userRepository,
-            discountCalculator);
+            discountCalculator,
+            new JdbcTransactionManager(databaseManager));
     today = LocalDate.now();
 
     Item item = ItemFactory.create(ItemCode.of("MILK001"), "Fresh Milk", 4.50);

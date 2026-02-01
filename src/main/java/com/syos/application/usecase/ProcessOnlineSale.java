@@ -1,5 +1,6 @@
 package com.syos.application.usecase;
 
+import com.syos.application.transaction.TransactionManager;
 import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
@@ -15,6 +16,7 @@ public class ProcessOnlineSale {
   private final StockBatchRepository onlineStockRepository;
   private final UserRepository userRepository;
   private final DiscountCalculator discountCalculator;
+  private final TransactionManager transactionManager;
 
   public ProcessOnlineSale(
       ItemRepository itemRepository,
@@ -22,7 +24,8 @@ public class ProcessOnlineSale {
       TransactionRepository transactionRepository,
       StockBatchRepository onlineStockRepository,
       UserRepository userRepository,
-      DiscountCalculator discountCalculator) {
+      DiscountCalculator discountCalculator,
+      TransactionManager transactionManager) {
     if (itemRepository == null)
       throw new IllegalArgumentException("Item repository cannot be null");
     if (billRepository == null)
@@ -35,6 +38,8 @@ public class ProcessOnlineSale {
       throw new IllegalArgumentException("User repository cannot be null");
     if (discountCalculator == null)
       throw new IllegalArgumentException("Discount calculator cannot be null");
+    if (transactionManager == null)
+      throw new IllegalArgumentException("Transaction manager cannot be null");
 
     this.itemRepository = itemRepository;
     this.billRepository = billRepository;
@@ -42,6 +47,7 @@ public class ProcessOnlineSale {
     this.onlineStockRepository = onlineStockRepository;
     this.userRepository = userRepository;
     this.discountCalculator = discountCalculator;
+    this.transactionManager = transactionManager;
   }
 
   public synchronized Bill execute(
@@ -59,63 +65,66 @@ public class ProcessOnlineSale {
       throw new IllegalArgumentException("Date cannot be null");
     }
 
-    List<BillItem> billItems = new ArrayList<>();
-    Money fullPrice = Money.zero();
+    return transactionManager.executeInTransaction(
+        () -> {
+          List<BillItem> billItems = new ArrayList<>();
+          Money fullPrice = Money.zero();
 
-    for (Map.Entry<ItemCode, Integer> entry : itemsWithQuantities.entrySet()) {
-      ItemCode itemCode = entry.getKey();
-      int quantity = entry.getValue();
+          for (Map.Entry<ItemCode, Integer> entry : itemsWithQuantities.entrySet()) {
+            ItemCode itemCode = entry.getKey();
+            int quantity = entry.getValue();
 
-      Item item =
-          itemRepository
-              .findByCode(itemCode)
-              .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemCode));
+            Item item =
+                itemRepository
+                    .findByCode(itemCode)
+                    .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemCode));
 
-      int availableStock = onlineStockRepository.getTotalStock(itemCode);
-      if (availableStock < quantity) {
-        throw new IllegalStateException(
-            "Insufficient online stock for item: "
-                + itemCode
-                + ". Available: "
-                + availableStock
-                + ", Required: "
-                + quantity);
-      }
+            int availableStock = onlineStockRepository.getTotalStock(itemCode);
+            if (availableStock < quantity) {
+              throw new IllegalStateException(
+                  "Insufficient online stock for item: "
+                      + itemCode
+                      + ". Available: "
+                      + availableStock
+                      + ", Required: "
+                      + quantity);
+            }
 
-      reduceOnlineStock(itemCode, quantity, date);
+            reduceOnlineStock(itemCode, quantity, date);
 
-      Money itemTotal = item.calculateTotal(quantity);
-      fullPrice = fullPrice.add(itemTotal);
+            Money itemTotal = item.calculateTotal(quantity);
+            fullPrice = fullPrice.add(itemTotal);
 
-      billItems.add(
-          new BillItem(itemCode, item.getName(), quantity, item.getUnitPrice(), itemTotal));
-    }
+            billItems.add(
+                new BillItem(itemCode, item.getName(), quantity, item.getUnitPrice(), itemTotal));
+          }
 
-    Money discount = discountCalculator.calculateDiscount(fullPrice);
+          Money discount = discountCalculator.calculateDiscount(fullPrice);
 
-    int serialNumber = billRepository.getNextSerialNumber();
-    Bill.Builder billBuilder =
-        Bill.builder()
-            .serialNumber(serialNumber)
-            .date(date)
-            .type(TransactionType.ONLINE)
-            .fullPrice(fullPrice)
-            .discount(discount)
-            .userId(userId);
+          int serialNumber = billRepository.getNextSerialNumber();
+          Bill.Builder billBuilder =
+              Bill.builder()
+                  .serialNumber(serialNumber)
+                  .date(date)
+                  .type(TransactionType.ONLINE)
+                  .fullPrice(fullPrice)
+                  .discount(discount)
+                  .userId(userId);
 
-    for (BillItem item : billItems) {
-      billBuilder.addItem(item);
-    }
+          for (BillItem item : billItems) {
+            billBuilder.addItem(item);
+          }
 
-    Bill bill = billBuilder.build();
-    billRepository.save(bill);
+          Bill bill = billBuilder.build();
+          billRepository.save(bill);
 
-    String transactionId = transactionRepository.nextTransactionId();
-    Transaction transaction =
-        new Transaction(transactionId, serialNumber, date, TransactionType.ONLINE, userId);
-    transactionRepository.save(transaction);
+          String transactionId = transactionRepository.nextTransactionId();
+          Transaction transaction =
+              new Transaction(transactionId, serialNumber, date, TransactionType.ONLINE, userId);
+          transactionRepository.save(transaction);
 
-    return bill;
+          return bill;
+        });
   }
 
   private void reduceOnlineStock(ItemCode itemCode, int quantity, LocalDate currentDate) {
