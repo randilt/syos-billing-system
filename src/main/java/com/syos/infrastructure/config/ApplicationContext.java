@@ -85,6 +85,7 @@ public class ApplicationContext {
             itemRepository,
             billRepository,
             transactionRepository,
+            storeStockRepository,
             discountCalculator,
             eventPublisher,
             transactionManager);
@@ -98,7 +99,7 @@ public class ApplicationContext {
             discountCalculator,
             transactionManager);
 
-    BillPrinter billPrinter = new SeasonalHeaderDecorator(new StandardBillPrinter());
+    BillPrinter billPrinter = new SeasonalHeaderDecorator(new StandardBillPrinter(System.out));
     ReportPrinter reportPrinter = new ReportPrinter();
     ReportFactory reportFactory =
         new ReportFactory(

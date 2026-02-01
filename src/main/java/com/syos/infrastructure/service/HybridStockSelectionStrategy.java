@@ -4,7 +4,6 @@ import com.syos.domain.model.ItemCode;
 import com.syos.domain.model.StockBatch;
 import com.syos.domain.service.StockSelectionStrategy;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -13,13 +12,13 @@ import java.util.stream.Collectors;
  * Strategy Pattern: selects stock batches using a hybrid purchase-date/expiry rule.
  *
  * <p>Business rule (Scenario Brief Point 2(b)): prioritize FIFO (oldest batch), unless a newer
- * batch expires within 7 days and is closer to expiry than the oldest batch. In that case the
- * nearer-expiring batch is selected to reduce spoilage risk.
+ * batch has an expiry date strictly earlier than the oldest batch. In that case the nearer-expiring
+ * batch is selected to reduce spoilage risk.
  */
 public class HybridStockSelectionStrategy implements StockSelectionStrategy {
   @Override
   /**
-   * Selects the batch to deduct from based on FIFO, with a safety override for critical expiries.
+   * Selects the batch to deduct from based on FIFO, with a strict override for earlier expiries.
    *
    * @param batches candidate batches for the item
    * @param itemCode the item to reduce stock for
@@ -56,14 +55,10 @@ public class HybridStockSelectionStrategy implements StockSelectionStrategy {
                     .thenComparing(StockBatch::getPurchaseDate))
             .orElse(oldestBatch);
 
-    long daysUntilEarliestExpiry =
-        ChronoUnit.DAYS.between(currentDate, earliestExpiryBatch.getExpiryDate());
-    boolean expiryIsCritical = daysUntilEarliestExpiry <= 7;
     boolean expiryEarlierThanOldest =
         earliestExpiryBatch.getExpiryDate().isBefore(oldestBatch.getExpiryDate());
 
-    StockBatch selectedBatch =
-        expiryIsCritical && expiryEarlierThanOldest ? earliestExpiryBatch : oldestBatch;
+    StockBatch selectedBatch = expiryEarlierThanOldest ? earliestExpiryBatch : oldestBatch;
     if (selectedBatch.getQuantity() < quantity) {
       throw new IllegalStateException(
           "Insufficient stock in selected batch. Available: "

@@ -15,6 +15,7 @@ public class ProcessInStoreSale {
   private final ItemRepository itemRepository;
   private final BillRepository billRepository;
   private final TransactionRepository transactionRepository;
+  private final StockBatchRepository storeStockRepository;
   private final DiscountCalculator discountCalculator;
   private final EventPublisher eventPublisher;
   private final TransactionManager transactionManager;
@@ -23,6 +24,7 @@ public class ProcessInStoreSale {
       ItemRepository itemRepository,
       BillRepository billRepository,
       TransactionRepository transactionRepository,
+      StockBatchRepository storeStockRepository,
       DiscountCalculator discountCalculator,
       EventPublisher eventPublisher,
       TransactionManager transactionManager) {
@@ -32,6 +34,8 @@ public class ProcessInStoreSale {
       throw new IllegalArgumentException("Bill repository cannot be null");
     if (transactionRepository == null)
       throw new IllegalArgumentException("Transaction repository cannot be null");
+    if (storeStockRepository == null)
+      throw new IllegalArgumentException("Store stock repository cannot be null");
     if (discountCalculator == null)
       throw new IllegalArgumentException("Discount calculator cannot be null");
     if (eventPublisher == null)
@@ -42,6 +46,7 @@ public class ProcessInStoreSale {
     this.itemRepository = itemRepository;
     this.billRepository = billRepository;
     this.transactionRepository = transactionRepository;
+    this.storeStockRepository = storeStockRepository;
     this.discountCalculator = discountCalculator;
     this.eventPublisher = eventPublisher;
     this.transactionManager = transactionManager;
@@ -49,8 +54,10 @@ public class ProcessInStoreSale {
 
   /**
    * Executes an in-store sale within a single transaction boundary. The bill and transaction
-   * records are persisted atomically, and a {@link SaleEvent} is published after the bill is saved
-   * to trigger downstream side effects such as stock reduction.
+   * records are persisted atomically. Before creating the bill, the store stock is validated to
+   * ensure sufficient inventory exists (Scenario Brief stock integrity requirement). A {@link
+   * SaleEvent} is published after the bill is saved to trigger downstream side effects such as
+   * shelf stock reduction.
    *
    * @param itemsWithQuantities items and quantities purchased
    * @param cashTendered cash provided by the customer
@@ -82,6 +89,17 @@ public class ProcessInStoreSale {
                 itemRepository
                     .findByCode(itemCode)
                     .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemCode));
+
+            int availableStoreStock = storeStockRepository.getTotalStock(itemCode);
+            if (availableStoreStock < quantity) {
+              throw new IllegalStateException(
+                  "Insufficient store stock for item: "
+                      + itemCode
+                      + ". Available: "
+                      + availableStoreStock
+                      + ", Required: "
+                      + quantity);
+            }
 
             Money itemTotal = item.calculateTotal(quantity);
             fullPrice = fullPrice.add(itemTotal);

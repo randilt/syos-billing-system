@@ -6,6 +6,7 @@ import com.syos.application.usecase.AddStock;
 import com.syos.domain.model.Item;
 import com.syos.domain.model.ItemCode;
 import com.syos.domain.model.Money;
+import com.syos.domain.model.StockBatch;
 import com.syos.domain.repository.ItemRepository;
 import com.syos.domain.repository.StockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
@@ -87,12 +88,25 @@ class StockManagerTest {
   void shouldPrioritizeExpiringBatch() {
     ItemCode itemCode = ItemCode.of("APPLE001");
     AddStock addStock = new AddStock(storeStockRepository);
-    addStock.execute(itemCode, today.minusDays(10), today.plusDays(5), 30);
-    addStock.execute(itemCode, today, today.plusDays(3), 20);
+    addStock.execute(itemCode, today.minusDays(10), today.plusDays(30), 30);
+    addStock.execute(itemCode, today.minusDays(1), today.plusDays(20), 20);
 
     stockManager.moveToShelf(itemCode, 20, today);
 
-    assertEquals(30, storeStockRepository.getTotalStock(itemCode));
+    var remainingBatches = storeStockRepository.findByItemCode(itemCode);
+    int qtyLaterExpiry =
+        remainingBatches.stream()
+            .filter(batch -> batch.getExpiryDate().equals(today.plusDays(30)))
+            .mapToInt(StockBatch::getQuantity)
+            .sum();
+    int qtyEarlierExpiry =
+        remainingBatches.stream()
+            .filter(batch -> batch.getExpiryDate().equals(today.plusDays(20)))
+            .mapToInt(StockBatch::getQuantity)
+            .sum();
+
+    assertEquals(30, qtyLaterExpiry);
+    assertEquals(0, qtyEarlierExpiry);
   }
 
   @Test

@@ -3,25 +3,35 @@ package com.syos.presentation;
 import com.syos.domain.model.Bill;
 import com.syos.domain.model.BillItem;
 import com.syos.domain.model.TransactionType;
+import java.io.PrintStream;
 
 public class StandardBillPrinter implements BillPrinter {
+  private final PrintStream out;
+
+  public StandardBillPrinter(PrintStream out) {
+    if (out == null) {
+      throw new IllegalArgumentException("PrintStream cannot be null");
+    }
+    this.out = out;
+  }
+
   @Override
   public void print(Bill bill) {
-    System.out.println("\n" + "=".repeat(60));
-    System.out.println("SYOS GROCERY STORE - BILL");
-    System.out.println("=".repeat(60));
-    System.out.println("Bill Serial Number: " + bill.getSerialNumber());
-    System.out.println("Date: " + bill.getDate());
-    System.out.println("Type: " + bill.getType().name());
+    out.println("\n" + "=".repeat(60));
+    out.println("SYOS GROCERY STORE - BILL");
+    out.println("=".repeat(60));
+    out.println("Bill Serial Number: " + bill.getSerialNumber());
+    out.println("Date: " + bill.getDate());
+    out.println("Type: " + bill.getType().name());
     if (bill.getUserId() != null) {
-      System.out.println("User ID: " + bill.getUserId());
+      out.println("User ID: " + bill.getUserId());
     }
-    System.out.println("-".repeat(60));
-    System.out.println("Items:");
-    System.out.println("-".repeat(60));
+    out.println("-".repeat(60));
+    out.println("Items:");
+    out.println("-".repeat(60));
 
     for (BillItem item : bill.getItems()) {
-      System.out.printf(
+      out.printf(
           "%-20s | Code: %-10s | Qty: %-5d | Unit: %-8s | Total: %-8s%n",
           item.getItemName(),
           item.getItemCode().getValue(),
@@ -30,16 +40,16 @@ public class StandardBillPrinter implements BillPrinter {
           item.getTotalPrice());
     }
 
-    System.out.println("-".repeat(60));
-    System.out.printf("Full Price: %s%n", bill.getFullPrice());
-    System.out.printf("Discount: %s%n", bill.getDiscount());
-    System.out.printf("Final Amount: %s%n", bill.getFinalAmount());
+    out.println("-".repeat(60));
+    out.printf("Full Price: %s%n", bill.getFullPrice());
+    out.printf("Discount: %s%n", bill.getDiscount());
+    out.printf("Final Amount: %s%n", bill.getFinalAmount());
 
     if (bill.getType() == TransactionType.IN_STORE) {
-      System.out.printf("Cash Tendered: %s%n", bill.getCashTendered());
-      System.out.printf("Change: %s%n", bill.getChange());
+      out.printf("Cash Tendered: %s%n", bill.getCashTendered());
+      out.printf("Change: %s%n", bill.getChange());
     }
 
-    System.out.println("=".repeat(60));
+    out.println("=".repeat(60));
   }
 }

@@ -106,6 +106,7 @@ class DailySalesReportTest {
             itemRepository,
             billRepository,
             transactionRepository,
+            storeStock,
             discountCalculator,
             eventPublisher,
             new JdbcTransactionManager(databaseManager));

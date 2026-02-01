@@ -94,6 +94,7 @@ class ConcurrencyIntegrationTest {
             itemRepository,
             billRepository,
             transactionRepository,
+            storeStockRepository,
             discountCalculator,
             eventPublisher,
             new JdbcTransactionManager(databaseManager));

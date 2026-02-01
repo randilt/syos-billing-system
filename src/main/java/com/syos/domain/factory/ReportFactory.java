@@ -14,7 +14,7 @@ import com.syos.domain.service.ReshelvingCalculator;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class ReportFactory {
   private final BillRepository billRepository;
@@ -24,7 +24,8 @@ public class ReportFactory {
   private final StockBatchRepository onlineStockRepository;
   private final ReshelvingCalculator reshelvingCalculator;
   private final int reorderThreshold;
-  private final Map<String, Function<LocalDate, Report>> reportSuppliers;
+  private final Map<String, Supplier<Report>> reportSuppliers;
+  private LocalDate reportDate;
 
   public ReportFactory(
       BillRepository billRepository,
@@ -61,27 +62,34 @@ public class ReportFactory {
       throw new IllegalArgumentException("Report type and date cannot be null");
     }
 
-    Function<LocalDate, Report> supplier = reportSuppliers.get(reportType);
-    return supplier == null ? null : supplier.apply(date);
+    reportDate = date;
+    Supplier<Report> supplier = reportSuppliers.get(reportType);
+    return supplier == null ? null : supplier.get();
   }
 
   private void initializeSuppliers() {
     reportSuppliers.put(
-        "1", date -> new DailySalesReport(billRepository, itemRepository, date, null));
+        "1", () -> new DailySalesReport(billRepository, itemRepository, reportDate, null));
     reportSuppliers.put(
         "2",
-        date ->
-            new DailySalesReport(billRepository, itemRepository, date, TransactionType.IN_STORE));
+        () ->
+            new DailySalesReport(
+                billRepository, itemRepository, reportDate, TransactionType.IN_STORE));
     reportSuppliers.put(
         "3",
-        date -> new DailySalesReport(billRepository, itemRepository, date, TransactionType.ONLINE));
+        () ->
+            new DailySalesReport(
+                billRepository, itemRepository, reportDate, TransactionType.ONLINE));
     reportSuppliers.put(
-        "4", date -> new ReshelvingReport(reshelvingCalculator, itemRepository, date));
+        "4", () -> new ReshelvingReport(reshelvingCalculator, itemRepository, reportDate));
     reportSuppliers.put(
-        "5", date -> new ReorderReport(storeStockRepository, itemRepository, reorderThreshold));
-    reportSuppliers.put("6", date -> new StockReport(storeStockRepository, itemRepository, date));
-    reportSuppliers.put("7", date -> new StockReport(shelfStockRepository, itemRepository, date));
-    reportSuppliers.put("8", date -> new StockReport(onlineStockRepository, itemRepository, date));
-    reportSuppliers.put("9", date -> new BillReport(billRepository, null));
+        "5", () -> new ReorderReport(storeStockRepository, itemRepository, reorderThreshold));
+    reportSuppliers.put(
+        "6", () -> new StockReport(storeStockRepository, itemRepository, reportDate));
+    reportSuppliers.put(
+        "7", () -> new StockReport(shelfStockRepository, itemRepository, reportDate));
+    reportSuppliers.put(
+        "8", () -> new StockReport(onlineStockRepository, itemRepository, reportDate));
+    reportSuppliers.put("9", () -> new BillReport(billRepository, null));
   }
 }

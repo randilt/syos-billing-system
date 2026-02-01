@@ -60,6 +60,7 @@ class ProcessInStoreSaleTest {
             itemRepository,
             billRepository,
             transactionRepository,
+            storeStockRepository,
             discountCalculator,
             eventPublisher,
             new JdbcTransactionManager(databaseManager));
@@ -131,5 +132,15 @@ class ProcessInStoreSaleTest {
     assertThrows(
         IllegalStateException.class,
         () -> processInStoreSale.execute(items, Money.of(3000.0), today));
+  }
+
+  @Test
+  void shouldThrowException_When_StoreStockInsufficient_BeforeSale() {
+    Map<ItemCode, Integer> items = new HashMap<>();
+    items.put(ItemCode.of("APPLE001"), 60);
+
+    assertThrows(
+        IllegalStateException.class,
+        () -> processInStoreSale.execute(items, Money.of(200.0), today));
   }
 }

@@ -12,6 +12,7 @@ import com.syos.domain.event.SaleEventListener;
 import com.syos.domain.model.*;
 import com.syos.domain.repository.BillRepository;
 import com.syos.domain.repository.ItemRepository;
+import com.syos.domain.repository.StockBatchRepository;
 import com.syos.domain.repository.TransactionRepository;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
@@ -30,6 +31,7 @@ class ProcessInStoreSaleUnitTest {
   @Mock private ItemRepository itemRepository;
   @Mock private BillRepository billRepository;
   @Mock private TransactionRepository transactionRepository;
+  @Mock private StockBatchRepository storeStockRepository;
   @Mock private TransactionManager transactionManager;
 
   private final DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
@@ -45,12 +47,14 @@ class ProcessInStoreSaleUnitTest {
             itemRepository,
             billRepository,
             transactionRepository,
+            storeStockRepository,
             discountCalculator,
             eventPublisher,
             transactionManager);
 
     Item item = new Item(ItemCode.of("APPLE001"), "Red Apples", Money.of(2.50));
     when(itemRepository.findByCode(ItemCode.of("APPLE001"))).thenReturn(Optional.of(item));
+    when(storeStockRepository.getTotalStock(ItemCode.of("APPLE001"))).thenReturn(10);
     when(billRepository.getNextSerialNumber()).thenReturn(1);
     when(transactionRepository.nextTransactionId()).thenReturn("TXN-000001");
     when(transactionManager.executeInTransaction(any()))
