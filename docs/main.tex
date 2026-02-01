@@ -1,0 +1,1065 @@
+\documentclass[12pt, a4paper, onecolumn]{article}
+
+% ─────────────────────────────────────────────
+% PACKAGES
+% ─────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.25cm]{geometry}
+\usepackage[english]{babel}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{parskip}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{datetime2}
+\usepackage{adjustbox}
+\usepackage{multirow}
+\usepackage{setspace}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{ragged2e}
+
+% ─────────────────────────────────────────────
+% SANS-SERIF FONT: Arimo (metric-compatible with Arial)
+% ─────────────────────────────────────────────
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+
+% ─────────────────────────────────────────────
+% HYPERREF SETUP
+% ─────────────────────────────────────────────
+\hypersetup{
+    colorlinks   = true,
+    linkcolor    = blue!50!black,
+    urlcolor     = blue!50!black,
+    citecolor    = blue!50!black,
+    pdfauthor    = {CB012026},
+    pdftitle     = {SYOS Billing System -- Assessment 1 Report},
+    pdfsubject   = {COMP63038 -- Clean Coding and Concurrent Programming},
+}
+
+% ─────────────────────────────────────────────
+% LISTINGS (CODE) STYLE
+% ─────────────────────────────────────────────
+\lstset{
+    language            = Java,
+    basicstyle          = \linespread{1.15}\footnotesize\ttfamily,
+    keywordstyle        = \color{blue!65}\bfseries,
+    commentstyle        = \color{gray}\itshape,
+    stringstyle         = \color{green!55!black},
+    identifierstyle     = \color{black},
+    numberstyle         = \tiny\color{gray},
+    backgroundcolor     = \color{gray!7},
+    frame               = single,
+    frameround          = 0000,
+    framerule           = 0.5pt,
+    framesep            = 5pt,
+    rulesep             = 0pt,
+    numbers             = left,
+    numbersep           = 8pt,
+    breaklines          = true,
+    breakatwhitespace   = true,
+    breakindent         = 10pt,
+    tabsize             = 4,
+    showstringspaces    = false,
+    captionpos          = b,
+    xleftmargin         = 0pt,
+    xrightmargin        = 0pt,
+}
+
+% ─────────────────────────────────────────────
+% SECTION FORMATTING
+% ─────────────────────────────────────────────
+\titleformat{\section}
+    {\large\bfseries\color{black}}
+    {\thesection}
+    {1em}
+    {}
+
+\titleformat{\subsection}
+    {\normalsize\bfseries\color{black}}
+    {\thesubsection}
+    {1em}
+    {}
+
+\titleformat{\subsubsection}
+    {\normalsize\itshape\bfseries\color{black}}
+    {\thesubsubsection}
+    {1em}
+    {}
+
+\titlespacing*{\section}      {0pt}{16pt}{8pt}
+\titlespacing*{\subsection}   {0pt}{12pt}{6pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{4pt}
+
+% ─────────────────────────────────────────────
+% HEADER / FOOTER
+% ─────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{COMP63038 -- Clean Coding and Concurrent Programming}}
+\fancyhead[R]{\small CB012026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% ─────────────────────────────────────────────
+% CAPTION STYLE
+% ─────────────────────────────────────────────
+\captionsetup{
+    font        = small,
+    labelfont   = bf,
+    skip        = 8pt,
+    format      = plain,
+    width       = \textwidth,
+}
+
+% ─────────────────────────────────────────────
+% MISCELLANEOUS
+% ─────────────────────────────────────────────
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\setlength{\abovecaptionskip}{8pt}
+
+% Prevent overfull hbox warnings
+\tolerance=1
+\emergencystretch=\maxdimen
+\hyphenpenalty=10000
+\hbadness=10000
+
+% ─────────────────────────────────────────────
+% DOCUMENT
+% ─────────────────────────────────────────────
+\begin{document}
+
+% ─────────────────────────────────────────────
+% COVER PAGE
+% ─────────────────────────────────────────────
+% \begin{titlepage}
+%     \centering
+%     \vspace*{1.5cm}
+
+%     {\small\textit{Asia Pacific Institute of Information Technology (APIIT)}}\\[0.2cm]
+%     {\small\textit{School of Computing}}\\[2.8cm]
+
+%     \noindent\rule{0.7\textwidth}{0.8pt}\\[0.7cm]
+
+%     {\LARGE\bfseries SYOS Billing System}\\[0.3cm]
+%     {\large Assessment 1 Report}\\[0.5cm]
+
+%     \noindent\rule{0.7\textwidth}{0.8pt}\\[1.6cm]
+
+%     \begin{tabular}{>{\bfseries\raggedright}p{4.5cm} p{8cm}}
+%         \toprule[0.5pt]
+%         Module Code:       & COMP63038 \\[5pt]
+%         Module Name:       & Clean Coding and Concurrent \\
+%                            & Programming -- 01 \\[5pt]
+%         Level:             & 06 (Level 06) \\[5pt]
+%         Assignment Type:   & Individual Assignment \\[5pt]
+%         \bottomrule[0.5pt]
+%     \end{tabular}
+
+%     \vspace{2cm}
+
+%     \begin{tabular}{>{\bfseries\raggedright}p{4.5cm} p{8cm}}
+%         \toprule[0.5pt]
+%         CB Number:         & CB012026 \\[5pt]
+%         SU Student Number: & 23039906 \\[5pt]
+%         \bottomrule[0.5pt]
+%     \end{tabular}
+
+%     \vspace{2.5cm}
+
+%     {\small February 2026}
+
+%     \vfill
+% \end{titlepage}
+
+% ─────────────────────────────────────────────
+% TABLE OF CONTENTS
+% ─────────────────────────────────────────────
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\tableofcontents
+\newpage
+
+\listoffigures
+\newpage
+
+\listoftables
+\newpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ═══════════════════════════════════════════════
+% SECTION 1: INTRODUCTION
+% ═══════════════════════════════════════════════
+\section{Introduction}
+
+\subsection{Background}
+
+The Synex Outlet Store (SYOS) represents a typical retail operation facing the challenges of manual point-of-sale processes, error-prone inventory management, and the need to support both physical and online sales channels. The scenario requires a system that can automate billing, track perishable inventory using batch management, and ensure correctness under concurrent access during peak hours.
+
+\subsection{Problem Statement}
+
+The existing manual system suffers from several critical weaknesses:
+
+\begin{itemize}[leftmargin=1.5em, label={$\bullet$}, itemsep=4pt]
+    \item \textbf{Manual Billing:} Counter staff calculate totals, discounts, and change by hand, leading to arithmetic errors and queue delays.
+    \item \textbf{Inventory Visibility Gaps:} Stock is stored across multiple locations (main store, shelf, online warehouse) without real-time reconciliation, causing overselling and expired product sales.
+    \item \textbf{Concurrency Risks:} Multiple cashiers and online customers can attempt simultaneous purchases, creating race conditions that compromise stock accuracy.
+    \item \textbf{Audit Trail Deficiencies:} Manual records do not provide reliable transaction history or stock movement logs.
+    \item \textbf{Expiry Management:} Perishable goods require batch-level tracking with First-Expire-First-Out (FEFO) logic to minimise waste.
+\end{itemize}
+
+\subsection{Objectives}
+
+The primary objective is to deliver a clean, concurrent, and maintainable automation solution that:
+
+\begin{itemize}[leftmargin=1.5em, label={$\bullet$}, itemsep=3pt]
+    \item implements a point-of-sale system supporting both in-store and online sales workflows;
+    \item models inventory at the batch level with expiry-aware deduction strategies;
+    \item enforces transactional correctness using database-level locking and ACID guarantees;
+    \item applies Clean Architecture principles to separate business logic from infrastructure concerns;
+    \item demonstrates SOLID compliance and leverages design patterns to solve concrete SYOS problems; and
+    \item provides a comprehensive test suite with explicit concurrency validation.
+\end{itemize}
+
+\subsection{Scope and Limitations}
+
+\begin{table}[H]
+    \centering
+    \caption{System scope: included and excluded features.}
+    \label{tbl:scope}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{>{\bfseries}p{3cm} >{\RaggedRight}X}
+        \toprule
+        \textbf{Included} & \\
+        \midrule
+        Checkout Channels & In-store sales with cash handling and change calculation; online sales with user authentication \\
+        Inventory Tracking & Batch-level tracking with purchase date and expiry date; hybrid FEFO/FIFO deduction logic \\
+        Stock Locations & Three distinct locations: \texttt{STORE}, \texttt{SHELF}, and \texttt{ONLINE} \\
+        Reporting & Daily sales summaries, stock levels, and reshelving requirements \\
+        Concurrency Control & Transaction-scoped operations with row-level locking \\
+        \midrule
+        \textbf{Excluded} & \\
+        \midrule
+        User Interface & No graphical user interface; CLI-based implementation only \\
+        Payment Integration & No external payment gateway; card validation at domain level only \\
+        Deployment & No multi-tenant or distributed deployment models \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════
+% SECTION 2: CRITICAL SCENARIO ANALYSIS
+% ═══════════════════════════════════════════════
+\section{Critical Scenario Analysis}
+
+\subsection{Existing System Weaknesses}
+
+The manual SYOS process exhibits several technical and operational risks. Each weakness below is analysed with reference to its root cause and the degree to which it threatens system correctness and maintainability.
+
+\begin{table}[H]
+    \centering
+    \caption{Critical weaknesses in the existing manual system.}
+    \label{tbl:weaknesses}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight}p{4cm} >{\RaggedRight}X >{\RaggedRight}p{3.5cm}}
+        \toprule
+        Weakness & Impact & Severity \\
+        \midrule
+        Concurrency and Race Conditions
+            & Multiple transactions reading same stock simultaneously leads to overselling and negative stock
+            & Critical \\
+        Tight Coupling of Business Logic
+            & Billing and inventory updates intertwined; changes ripple across concerns
+            & High \\
+        Manual Calculation Errors
+            & Staff arithmetic errors in totals, discounts, and change; inconsistent currency handling
+            & High \\
+        Batch Selection Complexity
+            & Naive FIFO misses newer batches with earlier expiry; manual FEFO ignores purchase order
+            & Medium \\
+        Stock Location Fragmentation
+            & Manual reconciliation between warehouse, shelf, and online creates inconsistencies
+            & Medium \\
+        Auditability Gaps
+            & No reliable transaction history or automated reporting capabilities
+            & Medium \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Concurrency and Race Conditions.} Without automated coordination, concurrent transactions may read the same stock levels, resulting in overselling during peak hours. This directly compromises data integrity and requires explicit application- or database-level synchronisation to resolve.
+
+\textbf{Tight Coupling of Business Logic.} Manual billing intertwines pricing, stock updates, and bill generation. Translating this directly into code would create monolithic services, violating the Single Responsibility Principle and reducing testability and extensibility.
+
+\textbf{Manual Calculation Errors.} Human-performed calculations introduce arithmetic and rounding errors, particularly in currency handling. This risk is mitigated through a type-safe \texttt{Money} value object that enforces precision and non-negativity at construction time.
+
+\textbf{Batch Selection Complexity.} Perishable inventory requires expiry-aware rotation. A naive FIFO approach may sell long-life stock before items nearing expiry, while pure FEFO ignores purchase order. The scenario’s hybrid FEFO/FIFO rule is non-trivial and necessitates a dedicated selection strategy.
+
+\textbf{Stock Location Fragmentation.} Stock is distributed across store, shelf, and online locations. Manual reconciliation causes inconsistencies, while a single unified repository would obscure location-specific rules such as reshelving thresholds.
+
+\textbf{Auditability and Reporting Gaps.} Manual processes lack reliable transaction history, preventing efficient generation of sales, low-stock, and reshelving reports. This necessitates persistent transaction logging and structured reporting mechanisms.
+
+
+\subsection{Critical Design Trade-offs and Remedies}
+
+This subsection weighs the merits of competing design approaches for the three most significant problems identified above.
+
+\begin{table}[H]
+    \centering
+    \caption{Design trade-offs: alternative approaches and final decisions.}
+    \label{tbl:tradeoffs}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight}p{3.5cm} >{\RaggedRight}X >{\RaggedRight}X >{\RaggedRight}p{3cm}}
+        \toprule
+        Problem & Option A & Option B & Decision \\
+        \midrule
+        Concurrency Control
+            & Application-level synchronisation (\texttt{synchronized}, \texttt{ReentrantLock})
+            & Database row-level locking (\texttt{SELECT FOR UPDATE})
+            & Option B: Fine-grained isolation \\
+        Batch Selection Policy
+            & Pure FEFO (earliest expiry first)
+            & Hybrid FEFO/FIFO (FIFO unless newer batch expires sooner)
+            & Option B: Balances waste and turnover \\
+        Stock Location Management
+            & Single repository with location column
+            & Separate repository instances per location
+            & Option B: Type-safe boundaries \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Concurrency Control: Database Locking vs.\ Application Synchronisation.} 
+Application-level synchronisation serialises all stock access, creating unnecessary bottlenecks even for unrelated items. Database row-level locking using \texttt{SELECT \ldots FOR UPDATE} restricts locking to affected rows, allowing parallel transactions on different items. This approach is preferred as it provides fine-grained isolation while leveraging existing ACID guarantees.
+
+\textbf{Batch Selection: Pure FEFO vs.\ Pure FIFO vs.\ Hybrid.} 
+Pure FEFO minimises waste but ignores purchase order, while pure FIFO preserves order but may sell items nearing expiry later than desirable. The hybrid approach defaults to FIFO but switches to the earliest-expiry batch when it expires sooner, balancing waste reduction and inventory turnover through a pluggable \texttt{StockSelectionStrategy}.
+
+\textbf{Stock Locations: Single Repository vs.\ Separate Repositories.} 
+A single repository simplifies the schema but complicates queries and weakens enforcement of location-specific rules. Separate repositories for \texttt{STORE}, \texttt{SHELF}, and \texttt{ONLINE} make boundaries explicit and support independent scaling, at the cost of minor wiring complexity at the composition root.
+
+
+\subsection{System Architecture Diagram}
+
+The following class diagram provides a complete view of the system's domain model, repository interfaces, application use cases, infrastructure implementations, and the relationships imposed by the design patterns employed.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{SSP module-2026-02-01-105257.png}
+    \caption{Complete system class diagram showing domain entities, repository interfaces, use cases, infrastructure implementations, and design pattern relationships.}
+    \label{fig:class-diagram-full}
+\end{figure}
+
+For clarity, the class diagram is decomposed into focused views in the sections that follow, each highlighting the relationships relevant to a specific architectural concern.
+
+% ═══════════════════════════════════════════════
+% SECTION 3: CORE COMPONENTS & SYSTEM OVERVIEW
+% ═══════════════════════════════════════════════
+\section{Core Components and System Overview}
+
+The SYOS system is structured around five primary operational areas, each with clearly delineated responsibilities and implementation strategies.
+
+\begin{table}[H]
+    \centering
+    \caption{Core operational areas and their responsibilities.}
+    \label{tbl:operational-areas}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight}p{3.5cm} >{\RaggedRight}X >{\RaggedRight}p{4.5cm}}
+        \toprule
+        Area & Responsibilities & Key Components \\
+        \midrule
+        User Management
+            & Registration and authentication of online customers and system staff
+            & \texttt{RegisterUser}, \texttt{UserRepository}, \texttt{JdbcUserRepository} \\
+        Product Catalogue
+            & Product definitions with name, price, and category management
+            & \texttt{Item}, \texttt{ItemCode}, \texttt{ItemRepository} \\
+        Inventory Management
+            & Batch-level stock tracking across multiple locations with expiry awareness
+            & \texttt{StockBatch}, \texttt{StockManager}, \texttt{StockSelectionStrategy} \\
+        Billing Module
+            & Transaction processing for in-store and online sales with payment handling
+            & \texttt{ProcessInStoreSale}, \texttt{ProcessOnlineSale}, \texttt{Bill.Builder}, \texttt{Money} \\
+        Report Generation
+            & Management insights on sales, stock levels, and reshelving requirements
+            & \texttt{ReportFactory}, \texttt{AbstractReport}, \texttt{ReshelvingCalculator} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{User Management}
+
+User management supports registration and authentication for online customers and staff. The \texttt{RegisterUser} use case creates users with validated email addresses, while \texttt{UserRepository}, implemented by \texttt{JdbcUserRepository}, persists user credentials and roles. Passwords are not stored in plain text; password hashing is identified as a future security enhancement.
+
+\subsection{Product Catalogue}
+
+The product catalogue manages item definitions including name, price, and category. The \texttt{Item} domain entity encapsulates product attributes and line-total calculation via \texttt{calculateTotal(quantity)}. The \texttt{ItemCode} value object enforces identifier validation through uppercase normalisation and non-empty constraints. \texttt{ItemRepository} provides item lookup and catalogue retrieval operations.
+
+\subsection{Inventory Management}
+
+Inventory management tracks batch-level stock across multiple locations. The \texttt{StockBatch} entity models purchase date, expiry date, and quantity. Separate \texttt{StockBatchRepository} instances for \texttt{STORE}, \texttt{SHELF}, and \texttt{ONLINE} prevent location ambiguity. \texttt{StockManager} coordinates stock movement using a configurable \texttt{StockSelectionStrategy}, while the \texttt{AddStock} use case handles stock intake into the main store.
+
+\subsection{Billing Module}
+
+The billing module processes in-store and online transactions with validated pricing and payment logic. \texttt{ProcessInStoreSale} manages cash-based checkout, change calculation, and shelf stock validation, while \texttt{ProcessOnlineSale} handles authenticated online purchases and inventory deduction. \texttt{Bill.Builder} constructs immutable bills with validation in \texttt{build()}. Discount logic is centralised in \texttt{DiscountCalculator}, implemented by \texttt{PercentageDiscountCalculator}. The \texttt{Money} value object enforces currency precision, non-negativity, and immutability.
+
+\subsection{Report Generation}
+
+Report generation provides insights into sales, stock levels, and reshelving needs. \texttt{ReportFactory} centralises report instantiation via a supplier registry. \texttt{AbstractReport} defines a common generation lifecycle, while \texttt{DailySalesReport}, \texttt{StockReport}, and \texttt{ReshelvingReport} implement report-specific data collection. The \texttt{ReshelvingCalculator} domain service computes reshelving requirements based on sales and store stock.
+
+
+% ═══════════════════════════════════════════════
+% SECTION 4: NON-FUNCTIONAL REQUIREMENTS
+% ═══════════════════════════════════════════════
+\section{Non-Functional Requirements}
+
+\begin{table}[H]
+    \centering
+    \caption{Non-functional requirements and their implementation strategies.}
+    \label{tbl:nfr}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight}p{3cm} >{\RaggedRight}X}
+        \toprule
+        Requirement & Implementation Strategy \\
+        \midrule
+        Performance
+            & Sub-second checkout operations; HikariCP connection pooling; indexed database columns (\texttt{item\_code}, \texttt{stock\_type}) \\
+        Reliability
+            & ACID transactions; database-level locking; automatic rollback on exceptions \\
+        Scalability
+            & Stateless use cases; separate stock repositories for independent scaling; connection pooling for concurrent transactions \\
+        Security
+            & User authentication before online checkout; prepared statements preventing SQL injection; domain-level input validation \\
+        Usability
+            & Consistent CLI command patterns; real-time checkout feedback; clear error messages \\
+        Maintainability
+            & Clean Architecture separation; SOLID compliance; centralised business rules in value objects and strategies \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Performance}
+
+Checkout operations complete in sub-second timeframes under normal load. Database connection pooling via HikariCP ensures efficient resource utilisation. Stock queries leverage indexed columns (\texttt{item\_code}, \texttt{stock\_type}) for fast retrieval.
+
+\subsection{Reliability}
+
+ACID transactions ensure data consistency even during failures. Database-level locking prevents race conditions and overselling. Transaction rollback on exceptions prevents partial updates from persisting.
+
+\subsection{Scalability}
+
+Stateless use cases support horizontal scaling. Separate stock repositories enable independent scaling of online and in-store operations. Connection pooling supports concurrent transaction processing without resource exhaustion.
+
+\subsection{Security}
+
+User authentication validates credentials before online checkout proceeds. Repository interfaces prevent SQL injection through the exclusive use of prepared statements. Value objects validate input at domain boundaries, enforcing constraints such as non-negative monetary amounts and valid item codes.
+
+\subsection{Usability}
+
+CLI commands follow a consistent interaction pattern across all operations. Real-time feedback is provided during in-store checkout, including running totals and item confirmation. Clear error messages guide users through validation failures at every stage of the workflow.
+
+\subsection{Maintainability}
+
+Clean Architecture separation allows independent evolution of layers without cross-cutting modifications. SOLID compliance reduces coupling and improves testability throughout the codebase. Value objects and strategies centralise business rules, enabling easy modification of domain policies.
+
+% ═══════════════════════════════════════════════
+% SECTION 5: SYSTEM ARCHITECTURE & DESIGN
+% ═══════════════════════════════════════════════
+\section{System Architecture and Design}
+
+\subsection{Clean Architecture Layers}
+
+The system follows Clean Architecture with four concentric layers, each with clearly defined responsibilities and dependency constraints. The layered structure is illustrated in Figure~\ref{fig:clean-arch-layers}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{archlayer.png}
+    \caption{Clean Architecture concentric layer model as applied to the SYOS system.}
+    \label{fig:clean-arch-layers}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Clean Architecture layers: responsibilities and dependencies.}
+    \label{tbl:clean-arch-layers}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight}p{3.5cm} >{\RaggedRight}p{4cm} >{\RaggedRight}X}
+        \toprule
+        Layer & Location & Responsibilities \\
+        \midrule
+        Entities (Domain)
+            & \texttt{domain/model/}, \texttt{domain/service/}
+            & Core business entities (\texttt{Bill}, \texttt{Item}, \texttt{Money}) and domain services; no outward dependencies \\
+        Use Cases (Application)
+            & \texttt{application/usecase/}
+            & Orchestrates workflows (\texttt{ProcessInStoreSale}, \texttt{AddStock}); depends on domain and repository interfaces \\
+        Interface Adapters
+            & \texttt{presentation/}, \texttt{domain/repository/}
+            & CLI commands, repository abstractions, format conversion; depends on use cases and domain interfaces \\
+        Frameworks \& Drivers (Infrastructure)
+            & \texttt{infrastructure/}
+            & JDBC implementations, database management, event handling; outermost layer with all technology-specific code \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Entities (Domain Layer).} Located in \texttt{domain/model/} and \texttt{domain/service/}, this layer houses core business entities (\texttt{Bill}, \texttt{Item}, \texttt{StockBatch}, \texttt{Money}, \texttt{ItemCode}) and domain services (\texttt{DiscountCalculator}, \texttt{ReshelvingCalculator}). As the innermost layer, it has no outward dependencies and contains no infrastructure imports --- only pure business logic.
+
+\textbf{Use Cases (Application Layer).} Located in \texttt{application/usecase/}, this layer orchestrates business workflows through classes such as \texttt{ProcessInStoreSale}, \texttt{ProcessOnlineSale}, \texttt{AddStock}, and \texttt{RegisterUser}. Use cases depend on domain entities and repository interfaces while remaining completely framework-agnostic, making them fully testable with mocks.
+
+\textbf{Interface Adapters.} Located in \texttt{presentation/} and \texttt{domain/repository/} (interfaces only), this layer provides CLI commands (\texttt{InStoreSaleCommand}, \texttt{ReportsCommand}), repository abstractions, and report interfaces. It converts between external formats and domain models, depending only on use cases and domain interfaces.
+
+\textbf{Frameworks and Drivers (Infrastructure Layer).} Located in \texttt{infrastructure/repository/}, \texttt{infrastructure/config/}, and \texttt{infrastructure/event/}, this outermost layer contains all technology-specific code. JDBC implementations (\texttt{JdbcItemRepository}, \texttt{JdbcStockBatchRepository}), database connection management (\texttt{DatabaseManager}), and event handling (\texttt{StockUpdateListener}) reside here.
+
+\subsection{Project Structure}
+
+The following diagram illustrates the physical package structure of the project, reflecting the logical layer boundaries enforced by Clean Architecture.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{ray-so-export (9).png}
+    \caption{Project package structure reflecting Clean Architecture layer boundaries.}
+    \label{fig:project-structure}
+\end{figure}
+
+\subsection{Dependency Rule Enforcement}
+
+The Dependency Rule states that source code dependencies can only point inward: outer layers depend on inner layers, never the reverse. The system enforces this rule through several concrete mechanisms:
+
+\begin{itemize}[leftmargin=1.5em, label={$\bullet$}, itemsep=3pt]
+    \item Use cases depend on the \texttt{ItemRepository} interface defined in the domain layer, not on \texttt{JdbcItemRepository} in the infrastructure layer.
+    \item \texttt{ProcessInStoreSale} depends on the \texttt{TransactionManager} abstraction, not on the \texttt{JdbcTransactionManager} concrete class.
+    \item \texttt{ApplicationContext}, the composition root, wires concrete implementations only at the outer edge.
+    \item Domain entities contain no imports from \texttt{java.sql} or any CLI packages.
+\end{itemize}
+
+\subsection{Composition Root}
+
+\texttt{ApplicationContext} acts as the single composition root where all dependencies are assembled. The following excerpt demonstrates the manual dependency injection approach adopted by the system:
+
+% \begin{lstlisting}[caption={Composition root excerpt from \texttt{ApplicationContext}}, label={lst:composition-root}]
+% ItemRepository itemRepository =
+%     new JdbcItemRepository(databaseManager);
+% BillRepository billRepository =
+%     new JdbcBillRepository(databaseManager);
+% StockBatchRepository storeStockRepository =
+%     new JdbcStockBatchRepository(databaseManager, "STORE");
+
+% TransactionManager transactionManager =
+%     new JdbcTransactionManager(databaseManager);
+
+% ProcessInStoreSale processInStoreSale =
+%     new ProcessInStoreSale(
+%         itemRepository, billRepository,
+%         transactionRepository, storeStockRepository,
+%         discountCalculator, eventPublisher,
+%         transactionManager
+%     );
+% \end{lstlisting}
+
+\begin{figure}[H]
+     \centering
+     \includegraphics[width=1\linewidth]{ray-so-export (22).png}
+     \caption{Composition root excerpt from \texttt{ApplicationContext}: manual dependency injection and wiring.}
+     \label{fig:composition-root}
+\end{figure}
+
+This manual dependency injection approach avoids framework complexity while maintaining loose coupling between all architectural layers.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{ray-so-export (10).png}
+    \caption{Full source of \texttt{ApplicationContext.java} showing dependency wiring.}
+    \label{fig:applicationcontext-code}
+\end{figure}
+
+% ═══════════════════════════════════════════════
+% SECTION 6: DESIGN PATTERNS IMPLEMENTATION
+% ═══════════════════════════════════════════════
+\section{Design Patterns Implementation}
+
+The system employs eleven design patterns to address specific SYOS requirements. Each pattern is applied to solve a concrete problem rather than being introduced for its own sake. Table~\ref{tbl:patterns-summary} provides an overview before the detailed discussion that follows.
+
+\begin{table}[H]
+    \centering
+    \caption{Summary of design patterns applied in the SYOS system.}
+    \label{tbl:patterns-summary}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\textwidth}{>{\bfseries\raggedright}p{3.8cm} >{\RaggedRight}X >{\RaggedRight}p{5.5cm}}
+        \toprule
+        Pattern & Key Classes & Problem Solved \\
+        \midrule
+        Repository & \texttt{ItemRepository}, \texttt{JdbcItemRepository} & Decouples persistence from business logic \\
+        Builder & \texttt{Bill.Builder} & Constructs immutable, validated bills \\
+        Strategy & \texttt{HybridStockSelectionStrategy} & Pluggable FEFO/FIFO batch selection \\
+        Observer & \texttt{EventPublisher}, \texttt{StockUpdateListener} & Decouples sale events from stock updates \\
+        Decorator & \texttt{SeasonalHeaderDecorator} & Composable bill presentation \\
+        Command & \texttt{InStoreSaleCommand}, \texttt{OnlineSaleCommand} & Uniform CLI operation handling \\
+        Template Method & \texttt{AbstractReport}, \texttt{DailySalesReport} & Consistent report generation lifecycle \\
+        Factory & \texttt{ReportFactory} & Centralised report creation \\
+        Singleton & \texttt{DatabaseManager} & Single shared connection pool \\
+        Value Object & \texttt{Money}, \texttt{ItemCode} & Type-safe domain primitives \\
+        DTO & \texttt{BillItem} & Decouples domain from presentation \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Repository Pattern}
+
+\textbf{Purpose:} Abstract data persistence from business logic.
+
+The domain defines repository interfaces (\texttt{ItemRepository}, \texttt{BillRepository}, \texttt{StockBatchRepository}), and the infrastructure layer provides JDBC implementations that use prepared statements and handle connection management internally. Use cases remain ignorant of SQL syntax and database vendor specifics. Testing can substitute in-memory or mock repositories, and schema changes affect only the infrastructure layer.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Group 10.png}
+    \caption{Repository pattern: interface definition and JDBC implementation.}
+    \label{fig:repository-code}
+\end{figure}
+
+\subsection{Builder Pattern}
+
+\textbf{Purpose:} Construct complex immutable objects with validation.
+
+\texttt{Bill.Builder} provides a fluent API for building bills. The \texttt{build()} method validates mandatory fields (date, type, items) and enforces business rules, ensuring that in-store transactions include both cash tendered and change values. Bills are immutable audit records that must be constructed in a valid state; the builder pattern avoids telescoping constructors and centralises validation logic.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{ray-so-export (13).png}
+    \caption{Builder pattern: \texttt{Bill.Builder} with fluent API and validation.}
+    \label{fig:builder-code}
+\end{figure}
+
+\subsection{Strategy Pattern}
+
+\textbf{Purpose:} Encapsulate algorithms behind a stable interface for runtime substitution.
+
+The \texttt{StockSelectionStrategy} interface is implemented by \texttt{HybridStockSelectionStrategy}, which compares purchase dates and expiry dates to select the correct batch according to the FEFO/FIFO hybrid rule. Batch selection logic is complex and may evolve over time --- for example, cost-based selection could be introduced in the future. Isolating this logic in a strategy allows \texttt{StockManager} and sale use cases to remain stable while policies change.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Group 11.png}
+    \caption{Strategy pattern: pluggable batch selection policy.}
+    \label{fig:strategy-code}
+\end{figure}
+
+\subsection{Observer Pattern}
+
+\textbf{Purpose:} Decouple event producers from event consumers.
+
+\texttt{EventPublisher} maintains a list of \texttt{SaleEventListener} implementations. \texttt{ProcessInStoreSale} publishes a \texttt{SaleEvent} after saving a bill. \texttt{StockUpdateListener} reacts by reducing shelf stock via \texttt{StockManager}. In-store sales must trigger shelf stock updates, but the sale use case should not directly depend on stock management infrastructure. Future listeners for analytics, notifications, or logging can be added without modifying the sale workflow.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Group 12.png}
+    \caption{Observer pattern: event-driven shelf stock updates.}
+    \label{fig:observer-code}
+\end{figure}
+
+\subsection{Decorator Pattern}
+
+\textbf{Purpose:} Add responsibilities to objects dynamically.
+
+The \texttt{BillPrinter} interface is implemented by \texttt{StandardBillPrinter} as the core formatter. \texttt{SeasonalHeaderDecorator} wraps any \texttt{BillPrinter} to add seasonal greeting headers and footers. Presentation logic is composable without modifying core formatting, allowing promotional banners, loyalty messages, and other enhancements to be mixed and matched without class explosion.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Group 13 (1).png}
+    \caption{Decorator pattern: composable bill presentation.}
+    \label{fig:decorator-code}
+\end{figure}
+
+\subsection{Command Pattern}
+
+\textbf{Purpose:} Encapsulate requests as objects for uniform handling.
+
+The \texttt{Command} interface has concrete implementations including \texttt{InStoreSaleCommand}, \texttt{OnlineSaleCommand}, \texttt{ReportsCommand}, and \texttt{StockManagementCommand}. \texttt{CliApplication} invokes commands based on user menu selection. CLI operations vary in input requirements and execution logic; representing each as a command object enables uniform registration, execution, and potential future enhancements such as undo and queuing.
+
+\subsection{Template Method Pattern}
+
+\textbf{Purpose:} Define an algorithm skeleton while allowing subclasses to override specific steps.
+
+\texttt{AbstractReport} defines the \texttt{generate()} template method that clears data and calls \texttt{collectData()}. Concrete reports (\texttt{DailySalesReport}, \texttt{StockReport}, \texttt{ReshelvingReport}) implement \texttt{collectData()} with report-specific queries. All reports follow the same generation lifecycle (clear, collect, format), and the template method ensures consistent behaviour while allowing each report to define its own data collection logic.
+
+\subsection{Factory Pattern}
+
+\textbf{Purpose:} Centralise object creation logic.
+
+\texttt{ReportFactory} maintains a map of report type keys to \texttt{Supplier<Report>} functions. The \texttt{createReport(type, date)} method resolves the supplier and returns the appropriate report instance. Report creation requires injecting multiple dependencies (repositories, calculators, dates); centralising this logic in a factory simplifies report command code and ensures consistent wiring.
+
+\subsection{Singleton Pattern}
+
+\textbf{Purpose:} Ensure a single shared instance of a resource.
+
+\texttt{DatabaseManager} uses double-checked locking to provide a single \texttt{HikariDataSource} instance. \texttt{getInstance()} lazily initialises the connection pool on first access. Connection pools are expensive to create and should be shared across the application; multiple pools would waste database connections and complicate lifecycle management.
+
+\subsection{Value Object Pattern}
+
+\textbf{Purpose:} Model domain concepts as immutable value types with self-validation.
+
+\texttt{Money} encapsulates currency amounts with validation enforcing non-negative values and two-decimal precision. \texttt{ItemCode} standardises product identifiers with uppercase normalisation and a non-empty constraint. Both types are immutable and define equality by value. Primitive types (\texttt{double}, \texttt{String}) do not enforce business rules; value objects prevent invalid states at construction time and eliminate primitive obsession.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Group 9.png}
+    \caption{Value object pattern: type-safe, self-validating domain primitives.}
+    \label{fig:valueobject-code}
+\end{figure}
+
+\subsection{DTO (Data Transfer Object) Pattern}
+
+\textbf{Purpose:} Decouple the internal domain model from external representations.
+
+\texttt{BillItem} acts as a DTO within \texttt{Bill}, encapsulating item code, name, quantity, unit price, and total. Reports return \texttt{List<Map<String, Object>>} as generic DTOs for presentation flexibility. Domain entities should not expose their internal structure directly to CLI or future APIs; DTOs provide a stable interface that can evolve independently from domain logic.
+
+% ═══════════════════════════════════════════════
+% SECTION 7: ADHERENCE TO SOLID PRINCIPLES
+% ═══════════════════════════════════════════════
+\section{Adherence to SOLID Principles}
+
+All five SOLID principles are applied throughout the codebase. Each principle is described below with concrete evidence from the implementation.
+
+\begin{table}[H]
+    \centering
+    \caption{SOLID principles: definitions and concrete examples from the SYOS system.}
+    \label{tbl:solid}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight}p{3cm} >{\RaggedRight}p{5cm} >{\RaggedRight}X}
+        \toprule
+        Principle & Definition & Example \\
+        \midrule
+        Single Responsibility
+            & A class should have one reason to change
+            & \texttt{ProcessInStoreSale} handles checkout; \texttt{BillPrinter} handles formatting; \texttt{ReshelvingCalculator} computes requirements \\
+        Open/Closed
+            & Open for extension, closed for modification
+            & New \texttt{DiscountCalculator} or \texttt{StockSelectionStrategy} implementations without modifying consumers \\
+        Liskov Substitution
+            & Subtypes must be substitutable for base types
+            & Any \texttt{DiscountCalculator} or \texttt{StockSelectionStrategy} implementation is interchangeable \\
+        Interface Segregation
+            & Clients should not depend on unused interfaces
+            & \texttt{ItemRepository} exposes only item operations; \texttt{TransactionManager} provides single method \\
+        Dependency Inversion
+            & Depend on abstractions, not concretions
+            & Use cases depend on repository interfaces, not JDBC implementations \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Adherence to SOLID Principles}
+
+Table~\ref{tab:solid-summary} summarises how each SOLID principle is applied within the SYOS system, including the responsibilities enforced and the concrete classes involved.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{3.2cm}|p{7.2cm}|p{4.0cm}|}
+\hline
+\textbf{SOLID Principle} & \textbf{Application in SYOS} & \textbf{Key Classes} \\
+\hline
+Single Responsibility Principle (SRP) &
+Each class encapsulates a single concern. Checkout logic is separated from printing and stock updates, and reshelving calculations are isolated from report generation. &
+\texttt{ProcessInStoreSale}, \texttt{BillPrinter}, \texttt{StockUpdateListener}, \texttt{ReshelvingCalculator}, \texttt{ReshelvingReport} \\
+\hline
+Open/Closed Principle (OCP) &
+System behaviour is extended through new implementations rather than modifying existing code, enabling policy changes without ripple effects. &
+\texttt{DiscountCalculator}, \texttt{StockSelectionStrategy}, \texttt{ReportFactory} \\
+\hline
+Liskov Substitution Principle (LSP) &
+Concrete implementations can be substituted for their abstractions without altering program correctness, ensuring reliable polymorphic behaviour. &
+\texttt{DiscountCalculator}, \texttt{HybridStockSelectionStrategy}, \texttt{JdbcItemRepository}, \texttt{JdbcBillRepository} \\
+\hline
+Interface Segregation Principle (ISP) &
+Interfaces expose only the operations required by their clients, avoiding unnecessary dependencies and bloated contracts. &
+\texttt{ItemRepository}, \texttt{TransactionManager}, \texttt{BillPrinter} \\
+\hline
+Dependency Inversion Principle (DIP) &
+High-level use cases depend on abstractions, while concrete implementations are wired at the application boundary. &
+\texttt{ItemRepository}, \texttt{BillRepository}, \texttt{TransactionManager}, \texttt{StockSelectionStrategy}, \texttt{ApplicationContext} \\
+\hline
+\end{tabular}
+\caption{Summary of SOLID principle adherence with concrete implementation evidence}
+\label{tab:solid-summary}
+\end{table}
+
+
+% ═══════════════════════════════════════════════
+% SECTION 8: CLEAN ARCHITECTURE IMPLEMENTATION
+% ═══════════════════════════════════════════════
+\section{Clean Architecture Implementation}
+
+\subsection{Layer Responsibilities}
+
+\textbf{Domain Layer (\texttt{domain/}).} This layer contains core business rules independent of frameworks or external systems. Entities (\texttt{Bill}, \texttt{Item}, \texttt{StockBatch}), value objects (\texttt{Money}, \texttt{ItemCode}), and domain services (\texttt{DiscountCalculator}, \texttt{ReshelvingCalculator}) all reside here.
+
+\textbf{Application Layer (\texttt{application/}).} This layer orchestrates business workflows through use cases including \texttt{ProcessInStoreSale}, \texttt{ProcessOnlineSale}, and \texttt{AddStock}. Use cases coordinate domain objects and repository abstractions to fulfil user goals.
+
+\textbf{Infrastructure Layer (\texttt{infrastructure/}).} This layer implements technical details: JDBC repositories, database connection management (\texttt{DatabaseManager}, \texttt{JdbcTransactionManager}), and event handling (\texttt{StockUpdateListener}).
+
+\textbf{Presentation Layer (\texttt{presentation/}).} This layer handles user interaction via CLI commands (\texttt{InStoreSaleCommand}, \texttt{ReportsCommand}) and output formatting (\texttt{BillPrinter}, \texttt{ReportPrinter}).
+
+\subsection{Dependency Direction}
+
+All dependencies point inward toward the domain. Use cases depend on domain interfaces; infrastructure implements those interfaces. This ensures the domain remains stable and framework-agnostic, regardless of changes to external systems.
+
+\subsection{Clean Code Practices}
+
+\textbf{Intention-Revealing Names.} Class names describe business concepts directly: \texttt{ProcessInStoreSale}, \texttt{HybridStockSelectionStrategy}, and \texttt{ReshelvingCalculator} each convey their purpose without ambiguity. Method names express intent through names such as \texttt{calculateDiscount}, \texttt{reduceQuantity}, and \texttt{executeInTransaction}.
+
+\textbf{Small Functions.} Use case methods orchestrate workflows at a high level, delegating details to domain objects and services. This keeps individual methods focused and readable.
+
+\textbf{Error Handling.} Validation failures throw domain exceptions (\texttt{IllegalArgumentException}, \texttt{IllegalStateException}) with descriptive messages. Transaction failures trigger automatic rollback, preventing partial state from persisting.
+
+\textbf{No Magic Numbers.} Constants are named and configured explicitly. For example, the discount percentage is provided via the \texttt{PercentageDiscountCalculator} constructor rather than being embedded as a literal value.
+
+\textbf{Immutability.} Value objects and domain entities minimise mutable state. \texttt{Bill} is immutable once built, and \texttt{Money} operations return new instances rather than modifying existing ones.
+
+\subsection{Clean Code Improvements: Before and After}
+
+This subsection demonstrates how the application of clean coding concepts improved the codebase from an initial naive implementation to the final design. Table~\ref{tbl:improvements} summarises the key transformations.
+
+\begin{table}[H]
+    \centering
+    \caption{Clean code improvements applied during development.}
+    \label{tbl:improvements}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight}p{3.2cm} >{\RaggedRight}X >{\RaggedRight}X}
+        \toprule
+        Concern & Before & After \\
+        \midrule
+        Currency handling
+            & \texttt{double} variables for prices; rounding errors accumulate silently
+            & \texttt{Money} value object with \texttt{BigDecimal} and enforced two-decimal precision \\[4pt]
+        Product identification
+            & Raw \texttt{String} passed between methods; no validation
+            & \texttt{ItemCode} value object with uppercase normalisation and non-empty check \\[4pt]
+        Bill construction
+            & Constructor with seven parameters; invalid bills created at runtime
+            & \texttt{Bill.Builder} with fluent API and validation in \texttt{build()} \\[4pt]
+        Batch selection
+            & Inline loop in use case; FIFO only; logic duplicated across sale types
+            & \texttt{HybridStockSelectionStrategy} implementing \texttt{StockSelectionStrategy} \\[4pt]
+        Stock update after sale
+            & \texttt{ProcessInStoreSale} directly called \texttt{StockManager}
+            & \texttt{EventPublisher} publishes \texttt{SaleEvent}; \texttt{StockUpdateListener} reacts \\[4pt]
+        Report generation
+            & Separate, duplicated generate methods per report type
+            & \texttt{AbstractReport} template method; \texttt{ReportFactory} for creation \\[4pt]
+        Persistence
+            & SQL mixed into use case methods
+            & Repository pattern; use cases depend only on interfaces \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Frame 2 (1).png}
+    \caption{Example of clean code improvement: before and after refactoring.}
+    \label{fig:before-after-code}
+\end{figure}
+
+% ═══════════════════════════════════════════════
+% SECTION 9: ARCHITECTURAL DECISIONS
+% ═══════════════════════════════════════════════
+\section{Architectural Decisions}
+
+\subsection{Transaction Management}
+
+Transaction control is centralised in the \texttt{TransactionManager} abstraction, implemented by \texttt{JdbcTransactionManager}. Use cases do not manage connection lifecycles or transaction boundaries directly. The \texttt{executeInTransaction(action)} method ensures consistent commit and rollback semantics by executing actions within a managed transaction scope.
+
+\subsection{Concurrency Control}
+
+The system relies on database row-level locking via \texttt{SELECT \ldots FOR UPDATE} rather than application-level synchronisation. Global locks such as \texttt{synchronized} methods would serialise all operations and create bottlenecks. Database locking provides fine-grained isolation, allowing concurrent transactions on different items while preventing overselling. \texttt{JdbcStockBatchRepository.findByItemCode} appends \texttt{FOR UPDATE} within a transaction, locking only the affected rows until commit.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{ray-so-export (5).png}
+    \caption{Row-level locking using \texttt{SELECT \ldots FOR UPDATE}.}
+    \label{fig:for-update-code}
+\end{figure}
+
+\subsection{Hybrid Stock Selection}
+
+Expiry-aware stock rotation is implemented by \texttt{HybridStockSelectionStrategy}. The policy defaults to FIFO but selects the earliest-expiry batch when it expires sooner than the oldest batch, balancing waste reduction with inventory turnover.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{SSP module-2026-02-01-134128.png}
+    \caption{Hybrid FEFO/FIFO stock selection decision flow.}
+    \label{fig:hybrid-selection-flowchart}
+\end{figure}
+
+\subsection{Value Object Validation}
+
+Domain rules are enforced at construction time through value objects. \texttt{Money} guarantees non-negative, precise currency values, while \texttt{ItemCode} enforces non-null, normalised identifiers. Once constructed, these objects are always valid.
+
+\subsection{Event-Driven Stock Updates}
+
+In-store sales publish domain events to decouple billing from stock movement. \texttt{EventPublisher.publish(SaleEvent)} notifies registered listeners, and \texttt{StockUpdateListener} reacts by reducing shelf stock via \texttt{StockManager.reduceShelfStock}, allowing additional listeners to be introduced without modifying sale workflows.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{SSP module-2026-02-01-134429.png}
+    \caption{Event-driven shelf stock update workflow.}
+    \label{fig:event-flow-diagram}
+\end{figure}
+
+\subsection{Bill Number Generation}
+
+Sequential bill numbers are generated by \texttt{BillRepository.getNextSerialNumber()} within a transaction. Executing \texttt{SELECT MAX(serial\_number) + 1} atomically ensures uniqueness and auditability even under concurrent load.
+
+
+% ═══════════════════════════════════════════════
+% SECTION 10: TESTING STRATEGY
+% ═══════════════════════════════════════════════
+\section{Testing Strategy}
+
+\subsection{Testing Philosophy}
+
+The test suite adheres to clean testing principles throughout. Test methods use intention-revealing names such as \texttt{shouldProcessInStoreSaleSuccessfully} and the pattern \texttt{shouldThrowException\_When\_[Condition]}. All tests follow the Arrange–Act–Assert structure, clearly separating setup, execution, and verification. Database state is reset before each test using \texttt{TestDatabaseSupport.resetDatabase()}, ensuring determinism and independence. Assertions validate business outcomes—such as bill totals, stock quantities, and report content—rather than implementation details.
+
+\subsection{Test Coverage}
+
+\textbf{Unit Tests.} Unit tests isolate domain logic and services. \texttt{MoneyTest} validates currency operations, \texttt{ItemCodeTest} verifies identifier normalisation, \texttt{PercentageDiscountCalculatorTest} checks discount calculations, and \texttt{ProcessInStoreSaleUnitTest} uses Mockito to test the sale workflow independently of the database.
+
+\textbf{Integration Tests.} Integration tests validate end-to-end behaviour against a real database. \texttt{ProcessInStoreSaleTest} and \texttt{ProcessOnlineSaleTest} verify checkout workflows, while \texttt{DailySalesReportTest} and \texttt{StockManagerTest} validate report aggregation and batch-level stock movement.
+
+\textbf{Concurrency Tests.} \texttt{ConcurrencyIntegrationTest} validates correctness under contention by simulating 50 concurrent purchase attempts against limited stock and concurrent in-store and online sales, ensuring stock consistency and correct rejection of excess transactions.
+
+
+\begin{table}[H]
+    \centering
+    \caption{Test coverage mapping: test classes and the application components they verify.}
+    \label{tbl:test-coverage}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\textwidth}{>{\bfseries\RaggedRight}p{5.2cm} >{\RaggedRight}X p{2.2cm}}
+        \toprule
+        Test Class & Components Covered & Type \\
+        \midrule
+        \texttt{MoneyTest}
+            & \texttt{Money} value object
+            & Unit \\
+        \texttt{ItemCodeTest}
+            & \texttt{ItemCode} value object
+            & Unit \\
+        \texttt{PercentageDiscountCalculatorTest}
+            & \texttt{PercentageDiscountCalculator}
+            & Unit \\
+        \texttt{ProcessInStoreSaleUnitTest}
+            & \texttt{ProcessInStoreSale}, mocked repositories
+            & Unit \\
+        \texttt{ProcessInStoreSaleTest}
+            & Full in-store sale workflow, \texttt{Bill}, stock deduction
+            & Integration \\
+        \texttt{ProcessOnlineSaleTest}
+            & Full online sale, \texttt{UserRepository}, online stock
+            & Integration \\
+        \texttt{StockManagerTest}
+            & \texttt{StockManager}, \texttt{HybridStockSelectionStrategy}
+            & Integration \\
+        \texttt{DailySalesReportTest}
+            & \texttt{DailySalesReport}, \texttt{ReportFactory}
+            & Integration \\
+        \texttt{ConcurrencyIntegrationTest}
+            & Row-level locking, \texttt{FOR UPDATE}, race conditions
+            & Concurrency \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Concurrency Testing Deep Dive}
+
+\texttt{ConcurrencyIntegrationTest} provides explicit evidence of thread safety under contention. In the primary scenario, 50 threads compete to purchase from a stock of 5 units. An \texttt{ExecutorService} creates a thread pool, and a \texttt{CountDownLatch} named \texttt{startLatch} synchronises thread start, ensuring all threads begin simultaneously. A second \texttt{CountDownLatch} named \texttt{doneLatch} waits for all threads to complete. \texttt{AtomicInteger} counters track successes and failures without synchronisation overhead.
+
+Verification is performed through the assertions shown in Listing~\ref{fig:concurrency-assertions}:
+
+% \begin{lstlisting}[caption={Concurrency test verification assertions}, label={lst:concurrency-assertions}]
+% assertEquals(5, successCount.get());   // Exactly 5 sales succeed
+% assertEquals(45, failureCount.get());  // 45 sales correctly rejected
+% assertEquals(0, onlineStockRepository
+%     .getTotalStock(itemCode));         // All stock consumed
+% \end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{ray-so-export (23).png}
+    \caption{Concurrency test verification assertions: success/failure counts and stock validation.}
+    \label{fig:concurrency-assertions}
+\end{figure}
+
+These assertions prove that database locking prevents overselling under contention --- a critical requirement for SYOS peak-hour operations.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{ray-so-export (6).png}
+    \caption{Concurrency test implementation showing thread synchronisation and verification.}
+    \label{fig:concurrency-test-code}
+\end{figure}
+
+\subsection{Test Results}
+
+The following screenshots show the test results at two key stages of development, as required by the assignment specification. Figure~\ref{fig:test-results-initial} captures the results after the initial clean test suite was written (Step 2). Figure~\ref{fig:test-results-final} captures the results after the full clean architecture implementation was completed (Step 4).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{image_12.png}
+    \caption{Test execution results after Step 2: initial clean test suite.}
+    \label{fig:test-results-initial}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{image.png}
+    \caption{Test execution results after Step 4: 38 tests executed, 0 failures, 0 errors.}
+    \label{fig:test-results-final}
+\end{figure}
+
+A total of 38 tests were executed with zero failures and zero errors. Coverage spans domain logic, use cases, repositories, and concurrent scenarios.
+
+% ═══════════════════════════════════════════════
+% SECTION 11: CONCLUSION
+% ═══════════════════════════════════════════════
+\section{Conclusion}
+
+The SYOS Billing System demonstrates a rigorous application of Clean Architecture, SOLID principles, and design patterns to address a realistic retail automation problem, fulfilling the scenario’s core requirements.
+
+\textbf{Functional Completeness.} The system supports in-store and online sales, batch-level inventory tracking, expiry-aware stock deduction, and management reporting across all primary operational areas.
+
+\textbf{Concurrency Safety.} Database-level locking and transaction-scoped operations prevent race conditions and overselling, as validated by concurrency tests simulating 50 concurrent purchase attempts.
+
+\textbf{Clean Architecture Compliance.} Strict dependency direction keeps domain logic independent of infrastructure, with use cases orchestrating workflows through abstractions that support testing and future evolution.
+
+\textbf{SOLID Principles.} All five SOLID principles are demonstrated through focused responsibilities, abstraction-driven dependencies, extension without modification, contract-safe substitution, and segregated interfaces, improving maintainability and testability.
+
+\textbf{Design Patterns.} Eleven design patterns are applied to solve concrete SYOS problems, including Repository for persistence decoupling, Strategy for batch selection, Observer for event-driven updates, Decorator for extensible presentation, and Builder for constructing immutable domain objects.
+
+\textbf{Testing Rigor.} The test suite validates behaviour at unit, integration, and concurrency levels using deterministic, intention-revealing tests, with empirical evidence of correctness under contention.
+
+\textbf{Architectural Decisions.} Decisions regarding transaction management, concurrency control, hybrid stock selection, value object validation, and event-driven updates are technically justified and contribute to a maintainable and correct system.
+
+Overall, the solution aligns with academic clean-code expectations by enforcing architectural boundaries, prioritising design quality, and validating correctness through comprehensive testing, while remaining well positioned for future extension without compromising existing functionality.
+
+
+% ═══════════════════════════════════════════════
+% END OF DOCUMENT
+% ═══════════════════════════════════════════════
+\end{document}

@@ -1,0 +1,20 @@
+\babel@toc {english}{}\relax 
+\contentsline {figure}{\numberline {1}{\ignorespaces Complete system class diagram showing domain entities, repository interfaces, use cases, infrastructure implementations, and design pattern relationships.}}{5}{figure.caption.4}%
+\contentsline {figure}{\numberline {2}{\ignorespaces Clean Architecture concentric layer model as applied to the SYOS system.}}{9}{figure.caption.7}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Project package structure reflecting Clean Architecture layer boundaries.}}{11}{figure.caption.9}%
+\contentsline {figure}{\numberline {4}{\ignorespaces Composition root excerpt from \texttt {ApplicationContext}: manual dependency injection and wiring.}}{12}{figure.caption.10}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Full source of \texttt {ApplicationContext.java} showing dependency wiring.}}{13}{figure.caption.11}%
+\contentsline {figure}{\numberline {6}{\ignorespaces Repository pattern: interface definition and JDBC implementation.}}{15}{figure.caption.13}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Builder pattern: \texttt {Bill.Builder} with fluent API and validation.}}{16}{figure.caption.14}%
+\contentsline {figure}{\numberline {8}{\ignorespaces Strategy pattern: pluggable batch selection policy.}}{17}{figure.caption.15}%
+\contentsline {figure}{\numberline {9}{\ignorespaces Observer pattern: event-driven shelf stock updates.}}{18}{figure.caption.16}%
+\contentsline {figure}{\numberline {10}{\ignorespaces Decorator pattern: composable bill presentation.}}{19}{figure.caption.17}%
+\contentsline {figure}{\numberline {11}{\ignorespaces Value object pattern: type-safe, self-validating domain primitives.}}{20}{figure.caption.18}%
+\contentsline {figure}{\numberline {12}{\ignorespaces Example of clean code improvement: before and after refactoring.}}{24}{figure.caption.22}%
+\contentsline {figure}{\numberline {13}{\ignorespaces Row-level locking using \texttt {SELECT \ldots FOR UPDATE}.}}{25}{figure.caption.23}%
+\contentsline {figure}{\numberline {14}{\ignorespaces Hybrid FEFO/FIFO stock selection decision flow.}}{26}{figure.caption.24}%
+\contentsline {figure}{\numberline {15}{\ignorespaces Event-driven shelf stock update workflow.}}{27}{figure.caption.25}%
+\contentsline {figure}{\numberline {16}{\ignorespaces Concurrency test verification assertions: success/failure counts and stock validation.}}{29}{figure.caption.27}%
+\contentsline {figure}{\numberline {17}{\ignorespaces Concurrency test implementation showing thread synchronisation and verification.}}{30}{figure.caption.28}%
+\contentsline {figure}{\numberline {18}{\ignorespaces Test execution results after Step 2: initial clean test suite.}}{31}{figure.caption.29}%
+\contentsline {figure}{\numberline {19}{\ignorespaces Test execution results after Step 4: 38 tests executed, 0 failures, 0 errors.}}{31}{figure.caption.30}%

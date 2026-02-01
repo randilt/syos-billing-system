@@ -1,0 +1,12 @@
+\babel@toc {english}{}\relax 
+\contentsline {table}{\numberline {1}{\ignorespaces System scope: included and excluded features.}}{2}{table.caption.1}%
+\contentsline {table}{\numberline {2}{\ignorespaces Critical weaknesses in the existing manual system.}}{3}{table.caption.2}%
+\contentsline {table}{\numberline {3}{\ignorespaces Design trade-offs: alternative approaches and final decisions.}}{4}{table.caption.3}%
+\contentsline {table}{\numberline {4}{\ignorespaces Core operational areas and their responsibilities.}}{6}{table.caption.5}%
+\contentsline {table}{\numberline {5}{\ignorespaces Non-functional requirements and their implementation strategies.}}{7}{table.caption.6}%
+\contentsline {table}{\numberline {6}{\ignorespaces Clean Architecture layers: responsibilities and dependencies.}}{10}{table.caption.8}%
+\contentsline {table}{\numberline {7}{\ignorespaces Summary of design patterns applied in the SYOS system.}}{14}{table.caption.12}%
+\contentsline {table}{\numberline {8}{\ignorespaces SOLID principles: definitions and concrete examples from the SYOS system.}}{21}{table.caption.19}%
+\contentsline {table}{\numberline {9}{\ignorespaces Summary of SOLID principle adherence with concrete implementation evidence}}{22}{table.caption.20}%
+\contentsline {table}{\numberline {10}{\ignorespaces Clean code improvements applied during development.}}{24}{table.caption.21}%
+\contentsline {table}{\numberline {11}{\ignorespaces Test coverage mapping: test classes and the application components they verify.}}{28}{table.caption.26}%

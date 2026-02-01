@@ -1,0 +1,60 @@
+\babel@toc {english}{}\relax 
+\contentsline {section}{\numberline {1}Introduction}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Background}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Problem Statement}{1}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Objectives}{1}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Scope and Limitations}{2}{subsection.1.4}%
+\contentsline {section}{\numberline {2}Critical Scenario Analysis}{2}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Existing System Weaknesses}{2}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Critical Design Trade-offs and Remedies}{3}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}System Architecture Diagram}{4}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Core Components and System Overview}{5}{section.3}%
+\contentsline {subsection}{\numberline {3.1}User Management}{6}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Product Catalogue}{6}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Inventory Management}{6}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Billing Module}{6}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Report Generation}{7}{subsection.3.5}%
+\contentsline {section}{\numberline {4}Non-Functional Requirements}{7}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Performance}{7}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Reliability}{7}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Scalability}{7}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Security}{7}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Usability}{8}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Maintainability}{8}{subsection.4.6}%
+\contentsline {section}{\numberline {5}System Architecture and Design}{8}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Clean Architecture Layers}{8}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Project Structure}{10}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Dependency Rule Enforcement}{12}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Composition Root}{12}{subsection.5.4}%
+\contentsline {section}{\numberline {6}Design Patterns Implementation}{14}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Repository Pattern}{14}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Builder Pattern}{15}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Strategy Pattern}{17}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Observer Pattern}{17}{subsection.6.4}%
+\contentsline {subsection}{\numberline {6.5}Decorator Pattern}{18}{subsection.6.5}%
+\contentsline {subsection}{\numberline {6.6}Command Pattern}{19}{subsection.6.6}%
+\contentsline {subsection}{\numberline {6.7}Template Method Pattern}{19}{subsection.6.7}%
+\contentsline {subsection}{\numberline {6.8}Factory Pattern}{19}{subsection.6.8}%
+\contentsline {subsection}{\numberline {6.9}Singleton Pattern}{20}{subsection.6.9}%
+\contentsline {subsection}{\numberline {6.10}Value Object Pattern}{20}{subsection.6.10}%
+\contentsline {subsection}{\numberline {6.11}DTO (Data Transfer Object) Pattern}{20}{subsection.6.11}%
+\contentsline {section}{\numberline {7}Adherence to SOLID Principles}{21}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Adherence to SOLID Principles}{21}{subsection.7.1}%
+\contentsline {section}{\numberline {8}Clean Architecture Implementation}{22}{section.8}%
+\contentsline {subsection}{\numberline {8.1}Layer Responsibilities}{22}{subsection.8.1}%
+\contentsline {subsection}{\numberline {8.2}Dependency Direction}{22}{subsection.8.2}%
+\contentsline {subsection}{\numberline {8.3}Clean Code Practices}{23}{subsection.8.3}%
+\contentsline {subsection}{\numberline {8.4}Clean Code Improvements: Before and After}{23}{subsection.8.4}%
+\contentsline {section}{\numberline {9}Architectural Decisions}{24}{section.9}%
+\contentsline {subsection}{\numberline {9.1}Transaction Management}{25}{subsection.9.1}%
+\contentsline {subsection}{\numberline {9.2}Concurrency Control}{25}{subsection.9.2}%
+\contentsline {subsection}{\numberline {9.3}Hybrid Stock Selection}{25}{subsection.9.3}%
+\contentsline {subsection}{\numberline {9.4}Value Object Validation}{27}{subsection.9.4}%
+\contentsline {subsection}{\numberline {9.5}Event-Driven Stock Updates}{27}{subsection.9.5}%
+\contentsline {subsection}{\numberline {9.6}Bill Number Generation}{27}{subsection.9.6}%
+\contentsline {section}{\numberline {10}Testing Strategy}{28}{section.10}%
+\contentsline {subsection}{\numberline {10.1}Testing Philosophy}{28}{subsection.10.1}%
+\contentsline {subsection}{\numberline {10.2}Test Coverage}{28}{subsection.10.2}%
+\contentsline {subsection}{\numberline {10.3}Concurrency Testing Deep Dive}{28}{subsection.10.3}%
+\contentsline {subsection}{\numberline {10.4}Test Results}{31}{subsection.10.4}%
+\contentsline {section}{\numberline {11}Conclusion}{32}{section.11}%
