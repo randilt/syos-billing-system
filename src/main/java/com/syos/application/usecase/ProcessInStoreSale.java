@@ -47,6 +47,16 @@ public class ProcessInStoreSale {
     this.transactionManager = transactionManager;
   }
 
+  /**
+   * Executes an in-store sale within a single transaction boundary. The bill and transaction
+   * records are persisted atomically, and a {@link SaleEvent} is published after the bill is saved
+   * to trigger downstream side effects such as stock reduction.
+   *
+   * @param itemsWithQuantities items and quantities purchased
+   * @param cashTendered cash provided by the customer
+   * @param date transaction date
+   * @return the generated bill
+   */
   public Bill execute(
       Map<ItemCode, Integer> itemsWithQuantities, Money cashTendered, LocalDate date) {
     if (itemsWithQuantities == null || itemsWithQuantities.isEmpty()) {

@@ -12,12 +12,21 @@ import java.util.stream.Collectors;
 /**
  * Strategy Pattern: selects stock batches using a hybrid purchase-date/expiry rule.
  *
- * <p>Scenario Brief Point 2(b): prioritize the oldest batch, except when another batch's expiration
- * is dangerously close (within 7 days of today) and earlier than the oldest batch, in which case
- * the sooner-expiring batch is selected to prevent spoilage.
+ * <p>Business rule (Scenario Brief Point 2(b)): prioritize FIFO (oldest batch), unless a newer
+ * batch expires within 7 days and is closer to expiry than the oldest batch. In that case the
+ * nearer-expiring batch is selected to reduce spoilage risk.
  */
 public class HybridStockSelectionStrategy implements StockSelectionStrategy {
   @Override
+  /**
+   * Selects the batch to deduct from based on FIFO, with a safety override for critical expiries.
+   *
+   * @param batches candidate batches for the item
+   * @param itemCode the item to reduce stock for
+   * @param quantity quantity requested
+   * @param currentDate current business date
+   * @return the batch to decrement
+   */
   public StockBatch selectBatch(
       List<StockBatch> batches, ItemCode itemCode, int quantity, LocalDate currentDate) {
     if (batches == null || batches.isEmpty()) {

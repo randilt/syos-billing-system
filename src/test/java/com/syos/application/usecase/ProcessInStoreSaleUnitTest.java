@@ -1,6 +1,9 @@
 package com.syos.application.usecase;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.syos.application.transaction.TransactionManager;
 import com.syos.domain.event.EventPublisher;
@@ -13,27 +16,29 @@ import com.syos.domain.repository.TransactionRepository;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
+@ExtendWith(MockitoExtension.class)
 class ProcessInStoreSaleUnitTest {
+  @Mock private ItemRepository itemRepository;
+  @Mock private BillRepository billRepository;
+  @Mock private TransactionRepository transactionRepository;
+  @Mock private TransactionManager transactionManager;
+
+  private final DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
+
   @Test
   void shouldCreateBillAndPublishEventWithoutPersistence() {
-    ItemRepository itemRepository = new StubItemRepository();
-    BillRepository billRepository = new StubBillRepository();
-    TransactionRepository transactionRepository = new StubTransactionRepository();
-    DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
     EventPublisher eventPublisher = new EventPublisher();
     CapturingListener listener = new CapturingListener();
     eventPublisher.register(listener);
-    TransactionManager transactionManager =
-        new TransactionManager() {
-          @Override
-          public <T> T executeInTransaction(Supplier<T> action) {
-            return action.get();
-          }
-        };
 
     ProcessInStoreSale useCase =
         new ProcessInStoreSale(
@@ -43,6 +48,13 @@ class ProcessInStoreSaleUnitTest {
             discountCalculator,
             eventPublisher,
             transactionManager);
+
+    Item item = new Item(ItemCode.of("APPLE001"), "Red Apples", Money.of(2.50));
+    when(itemRepository.findByCode(ItemCode.of("APPLE001"))).thenReturn(Optional.of(item));
+    when(billRepository.getNextSerialNumber()).thenReturn(1);
+    when(transactionRepository.nextTransactionId()).thenReturn("TXN-000001");
+    when(transactionManager.executeInTransaction(any()))
+        .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(0)).get());
 
     Map<ItemCode, Integer> items = new HashMap<>();
     items.put(ItemCode.of("APPLE001"), 2);
@@ -56,7 +68,9 @@ class ProcessInStoreSaleUnitTest {
     assertTrue(bill.getFullPrice().isGreaterThan(Money.zero()));
     assertNotNull(listener.lastEvent);
     assertEquals(bill, listener.lastEvent.getBill());
-    assertTrue(((StubBillRepository) billRepository).savedBills.contains(bill));
+
+    verify(billRepository).save(any(Bill.class));
+    verify(transactionRepository).save(any(Transaction.class));
   }
 
   private static class CapturingListener implements SaleEventListener {
@@ -65,110 +79,6 @@ class ProcessInStoreSaleUnitTest {
     @Override
     public void onSale(SaleEvent event) {
       this.lastEvent = event;
-    }
-  }
-
-  private static class StubItemRepository implements ItemRepository {
-    private final Map<ItemCode, Item> items = new HashMap<>();
-
-    private StubItemRepository() {
-      items.put(
-          ItemCode.of("APPLE001"), new Item(ItemCode.of("APPLE001"), "Red Apples", Money.of(2.50)));
-    }
-
-    @Override
-    public void save(Item item) {
-      items.put(item.getCode(), item);
-    }
-
-    @Override
-    public Optional<Item> findByCode(ItemCode code) {
-      return Optional.ofNullable(items.get(code));
-    }
-
-    @Override
-    public List<Item> findAll() {
-      return new ArrayList<>(items.values());
-    }
-
-    @Override
-    public boolean exists(ItemCode code) {
-      return items.containsKey(code);
-    }
-  }
-
-  private static class StubBillRepository implements BillRepository {
-    private final List<Bill> savedBills = new ArrayList<>();
-    private int nextSerial = 1;
-
-    @Override
-    public void save(Bill bill) {
-      savedBills.add(bill);
-    }
-
-    @Override
-    public Optional<Bill> findBySerialNumber(int serialNumber) {
-      return savedBills.stream().filter(b -> b.getSerialNumber() == serialNumber).findFirst();
-    }
-
-    @Override
-    public List<Bill> findAll() {
-      return new ArrayList<>(savedBills);
-    }
-
-    @Override
-    public List<Bill> findByDate(LocalDate date) {
-      return new ArrayList<>(savedBills);
-    }
-
-    @Override
-    public List<Bill> findByType(TransactionType type) {
-      return new ArrayList<>(savedBills);
-    }
-
-    @Override
-    public List<Bill> findByDateAndType(LocalDate date, TransactionType type) {
-      return new ArrayList<>(savedBills);
-    }
-
-    @Override
-    public int getNextSerialNumber() {
-      return nextSerial++;
-    }
-  }
-
-  private static class StubTransactionRepository implements TransactionRepository {
-    private final List<Transaction> transactions = new ArrayList<>();
-    private int nextId = 1;
-
-    @Override
-    public void save(Transaction transaction) {
-      transactions.add(transaction);
-    }
-
-    @Override
-    public String nextTransactionId() {
-      return String.format("TXN-%06d", nextId++);
-    }
-
-    @Override
-    public List<Transaction> findAll() {
-      return new ArrayList<>(transactions);
-    }
-
-    @Override
-    public List<Transaction> findByDate(LocalDate date) {
-      return new ArrayList<>(transactions);
-    }
-
-    @Override
-    public List<Transaction> findByType(TransactionType type) {
-      return new ArrayList<>(transactions);
-    }
-
-    @Override
-    public List<Transaction> findByDateAndType(LocalDate date, TransactionType type) {
-      return new ArrayList<>(transactions);
     }
   }
 }

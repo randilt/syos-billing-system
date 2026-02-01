@@ -12,6 +12,9 @@ import com.syos.domain.repository.ItemRepository;
 import com.syos.domain.repository.StockBatchRepository;
 import com.syos.domain.service.ReshelvingCalculator;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
 
 public class ReportFactory {
   private final BillRepository billRepository;
@@ -21,6 +24,7 @@ public class ReportFactory {
   private final StockBatchRepository onlineStockRepository;
   private final ReshelvingCalculator reshelvingCalculator;
   private final int reorderThreshold;
+  private final Map<String, Function<LocalDate, Report>> reportSuppliers;
 
   public ReportFactory(
       BillRepository billRepository,
@@ -48,6 +52,8 @@ public class ReportFactory {
     this.onlineStockRepository = onlineStockRepository;
     this.reshelvingCalculator = reshelvingCalculator;
     this.reorderThreshold = reorderThreshold;
+    this.reportSuppliers = new HashMap<>();
+    initializeSuppliers();
   }
 
   public Report createReport(String reportType, LocalDate date) {
@@ -55,27 +61,27 @@ public class ReportFactory {
       throw new IllegalArgumentException("Report type and date cannot be null");
     }
 
-    switch (reportType) {
-      case "1":
-        return new DailySalesReport(billRepository, itemRepository, date, null);
-      case "2":
-        return new DailySalesReport(billRepository, itemRepository, date, TransactionType.IN_STORE);
-      case "3":
-        return new DailySalesReport(billRepository, itemRepository, date, TransactionType.ONLINE);
-      case "4":
-        return new ReshelvingReport(reshelvingCalculator, itemRepository, date);
-      case "5":
-        return new ReorderReport(storeStockRepository, itemRepository, reorderThreshold);
-      case "6":
-        return new StockReport(storeStockRepository, itemRepository, date);
-      case "7":
-        return new StockReport(shelfStockRepository, itemRepository, date);
-      case "8":
-        return new StockReport(onlineStockRepository, itemRepository, date);
-      case "9":
-        return new BillReport(billRepository, null);
-      default:
-        return null;
-    }
+    Function<LocalDate, Report> supplier = reportSuppliers.get(reportType);
+    return supplier == null ? null : supplier.apply(date);
+  }
+
+  private void initializeSuppliers() {
+    reportSuppliers.put(
+        "1", date -> new DailySalesReport(billRepository, itemRepository, date, null));
+    reportSuppliers.put(
+        "2",
+        date ->
+            new DailySalesReport(billRepository, itemRepository, date, TransactionType.IN_STORE));
+    reportSuppliers.put(
+        "3",
+        date -> new DailySalesReport(billRepository, itemRepository, date, TransactionType.ONLINE));
+    reportSuppliers.put(
+        "4", date -> new ReshelvingReport(reshelvingCalculator, itemRepository, date));
+    reportSuppliers.put(
+        "5", date -> new ReorderReport(storeStockRepository, itemRepository, reorderThreshold));
+    reportSuppliers.put("6", date -> new StockReport(storeStockRepository, itemRepository, date));
+    reportSuppliers.put("7", date -> new StockReport(shelfStockRepository, itemRepository, date));
+    reportSuppliers.put("8", date -> new StockReport(onlineStockRepository, itemRepository, date));
+    reportSuppliers.put("9", date -> new BillReport(billRepository, null));
   }
 }
