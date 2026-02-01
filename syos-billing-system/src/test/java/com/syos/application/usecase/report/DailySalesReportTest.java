@@ -7,9 +7,14 @@ import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
-import com.syos.infrastructure.repository.*;
+import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
 import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
+import com.syos.testutil.TestDatabaseSupport;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,10 +29,17 @@ class DailySalesReportTest {
     private ItemRepository itemRepository;
     private LocalDate today;
 
+    @BeforeAll
+    static void migrateDatabase() {
+        TestDatabaseSupport.migrate();
+    }
+
     @BeforeEach
     void setUp() {
-        billRepository = new InMemoryBillRepository();
-        itemRepository = new InMemoryItemRepository();
+        TestDatabaseSupport.resetDatabase();
+        var databaseManager = TestDatabaseSupport.databaseManager();
+        billRepository = new JdbcBillRepository(databaseManager);
+        itemRepository = new JdbcItemRepository(databaseManager);
         today = LocalDate.now();
 
         itemRepository.save(ItemFactory.create(ItemCode.of("APPLE001"), "Red Apples", 2.50));
@@ -56,11 +68,12 @@ class DailySalesReportTest {
     }
 
     private void createTestBills() {
-        StockBatchRepository storeStock = new InMemoryStockBatchRepository();
-        StockBatchRepository shelfStock = new InMemoryStockBatchRepository();
+    var databaseManager = TestDatabaseSupport.databaseManager();
+    StockBatchRepository storeStock = new JdbcStockBatchRepository(databaseManager, "STORE");
+    StockBatchRepository shelfStock = new JdbcStockBatchRepository(databaseManager, "SHELF");
         StockManager stockManager = new StockManager(storeStock, shelfStock, new ExpiryFirstStockSelectionStrategy());
         DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
-        TransactionRepository transactionRepository = new InMemoryTransactionRepository();
+    TransactionRepository transactionRepository = new JdbcTransactionRepository(databaseManager);
 
         AddStock addStock = new AddStock(storeStock);
         addStock.execute(ItemCode.of("APPLE001"), today, today.plusDays(7), 100);

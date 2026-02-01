@@ -10,4 +10,5 @@ public interface StockBatchRepository {
     List<StockBatch> findByItemCode(ItemCode itemCode);
     List<StockBatch> findAll();
     int getTotalStock(ItemCode itemCode);
+    String nextBatchId();
 }

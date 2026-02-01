@@ -1,0 +1,195 @@
+package com.syos.concurrency;
+
+import com.syos.application.usecase.AddStock;
+import com.syos.application.usecase.ProcessInStoreSale;
+import com.syos.application.usecase.ProcessOnlineSale;
+import com.syos.application.usecase.RegisterUser;
+import com.syos.domain.factory.ItemFactory;
+import com.syos.domain.model.Bill;
+import com.syos.domain.model.ItemCode;
+import com.syos.domain.model.Money;
+import com.syos.domain.model.TransactionType;
+import com.syos.domain.model.User;
+import com.syos.domain.repository.BillRepository;
+import com.syos.domain.repository.ItemRepository;
+import com.syos.domain.repository.StockBatchRepository;
+import com.syos.domain.repository.TransactionRepository;
+import com.syos.domain.repository.UserRepository;
+import com.syos.domain.service.DiscountCalculator;
+import com.syos.domain.service.PercentageDiscountCalculator;
+import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcUserRepository;
+import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
+import com.syos.infrastructure.service.StockManager;
+import com.syos.testutil.TestDatabaseSupport;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ConcurrencyIntegrationTest {
+    private ItemRepository itemRepository;
+    private BillRepository billRepository;
+    private TransactionRepository transactionRepository;
+    private StockBatchRepository onlineStockRepository;
+    private StockBatchRepository storeStockRepository;
+    private StockBatchRepository shelfStockRepository;
+    private UserRepository userRepository;
+    private DiscountCalculator discountCalculator;
+    private ProcessOnlineSale processOnlineSale;
+    private ProcessInStoreSale processInStoreSale;
+    private StockManager stockManager;
+    private LocalDate today;
+
+    @BeforeAll
+    static void migrateDatabase() {
+        TestDatabaseSupport.migrate();
+    }
+
+    @BeforeEach
+    void setUp() {
+        TestDatabaseSupport.resetDatabase();
+        var databaseManager = TestDatabaseSupport.databaseManager();
+        itemRepository = new JdbcItemRepository(databaseManager);
+        billRepository = new JdbcBillRepository(databaseManager);
+        transactionRepository = new JdbcTransactionRepository(databaseManager);
+        onlineStockRepository = new JdbcStockBatchRepository(databaseManager, "ONLINE");
+        storeStockRepository = new JdbcStockBatchRepository(databaseManager, "STORE");
+        shelfStockRepository = new JdbcStockBatchRepository(databaseManager, "SHELF");
+        userRepository = new JdbcUserRepository(databaseManager);
+        discountCalculator = new PercentageDiscountCalculator(5.0);
+        stockManager = new StockManager(storeStockRepository, shelfStockRepository,
+                new ExpiryFirstStockSelectionStrategy());
+        processOnlineSale = new ProcessOnlineSale(itemRepository, billRepository, transactionRepository,
+                onlineStockRepository, userRepository, discountCalculator);
+        processInStoreSale = new ProcessInStoreSale(itemRepository, billRepository, transactionRepository,
+                stockManager, discountCalculator);
+        today = LocalDate.now();
+    }
+
+    @Test
+    void shouldThrowException_When_StockDepleted_Concurrently() throws InterruptedException {
+        ItemCode itemCode = ItemCode.of("MILK001");
+        itemRepository.save(ItemFactory.create(itemCode, "Fresh Milk", 4.50));
+        User user = new RegisterUser(userRepository).execute("online_user", "online@example.com");
+
+        AddStock addStock = new AddStock(onlineStockRepository);
+        addStock.execute(itemCode, today, today.plusDays(7), 5);
+
+        int threads = 50;
+        ExecutorService executor = Executors.newFixedThreadPool(threads);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch = new CountDownLatch(threads);
+        AtomicInteger successCount = new AtomicInteger();
+        AtomicInteger failureCount = new AtomicInteger();
+
+        Map<ItemCode, Integer> items = new HashMap<>();
+        items.put(itemCode, 1);
+
+        for (int i = 0; i < threads; i++) {
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    Bill bill = processOnlineSale.execute(user.getUserId(), items, today);
+                    assertEquals(TransactionType.ONLINE, bill.getType());
+                    successCount.incrementAndGet();
+                } catch (Exception ex) {
+                    failureCount.incrementAndGet();
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+
+        startLatch.countDown();
+        assertTrue(doneLatch.await(10, TimeUnit.SECONDS));
+        executor.shutdown();
+        executor.awaitTermination(5, TimeUnit.SECONDS);
+
+        assertEquals(5, successCount.get());
+        assertEquals(45, failureCount.get());
+        assertEquals(0, onlineStockRepository.getTotalStock(itemCode));
+    }
+
+    @Test
+    void shouldKeepStockConsistent_When_MixedTrafficOccurs() throws InterruptedException {
+        ItemCode itemCode = ItemCode.of("APPLE001");
+        itemRepository.save(ItemFactory.create(itemCode, "Red Apples", 2.50));
+        User user = new RegisterUser(userRepository).execute("mixed_user", "mixed@example.com");
+
+        AddStock storeStock = new AddStock(storeStockRepository);
+        storeStock.execute(itemCode, today, today.plusDays(7), 10);
+        stockManager.moveToShelf(itemCode, 5, today);
+
+        AddStock onlineStock = new AddStock(onlineStockRepository);
+        onlineStock.execute(itemCode, today, today.plusDays(7), 5);
+
+        int totalThreads = 20;
+        ExecutorService executor = Executors.newFixedThreadPool(totalThreads);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch = new CountDownLatch(totalThreads);
+
+        AtomicInteger inStoreSuccess = new AtomicInteger();
+        AtomicInteger inStoreFailure = new AtomicInteger();
+        AtomicInteger onlineSuccess = new AtomicInteger();
+        AtomicInteger onlineFailure = new AtomicInteger();
+
+        Map<ItemCode, Integer> items = new HashMap<>();
+        items.put(itemCode, 1);
+
+        for (int i = 0; i < 10; i++) {
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    processInStoreSale.execute(items, Money.of(10.0), today);
+                    inStoreSuccess.incrementAndGet();
+                } catch (Exception ex) {
+                    inStoreFailure.incrementAndGet();
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+
+        for (int i = 0; i < 10; i++) {
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    processOnlineSale.execute(user.getUserId(), items, today);
+                    onlineSuccess.incrementAndGet();
+                } catch (Exception ex) {
+                    onlineFailure.incrementAndGet();
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+
+        startLatch.countDown();
+        assertTrue(doneLatch.await(10, TimeUnit.SECONDS));
+        executor.shutdown();
+        executor.awaitTermination(5, TimeUnit.SECONDS);
+
+        assertEquals(5, inStoreSuccess.get());
+        assertEquals(5, inStoreFailure.get());
+        assertEquals(5, onlineSuccess.get());
+        assertEquals(5, onlineFailure.get());
+        assertEquals(0, shelfStockRepository.getTotalStock(itemCode));
+        assertEquals(0, onlineStockRepository.getTotalStock(itemCode));
+        assertEquals(5, storeStockRepository.getTotalStock(itemCode));
+    }
+}

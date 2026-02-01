@@ -23,7 +23,7 @@ public class AddStock {
             throw new IllegalArgumentException("Expiry date cannot be before purchase date");
         }
 
-        String batchId = com.syos.domain.factory.IdGenerator.nextBatchId();
+        String batchId = repository.nextBatchId();
         StockBatch batch = new StockBatch(batchId, itemCode, purchaseDate, expiryDate, quantity);
         repository.save(batch);
         return batch;

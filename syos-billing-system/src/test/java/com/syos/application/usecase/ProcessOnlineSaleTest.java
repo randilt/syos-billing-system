@@ -5,7 +5,13 @@ import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
-import com.syos.infrastructure.repository.*;
+import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcUserRepository;
+import com.syos.testutil.TestDatabaseSupport;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,13 +32,20 @@ class ProcessOnlineSaleTest {
     private LocalDate today;
     private User user;
 
+    @BeforeAll
+    static void migrateDatabase() {
+        TestDatabaseSupport.migrate();
+    }
+
     @BeforeEach
     void setUp() {
-        itemRepository = new InMemoryItemRepository();
-        billRepository = new InMemoryBillRepository();
-        transactionRepository = new InMemoryTransactionRepository();
-        onlineStockRepository = new InMemoryStockBatchRepository();
-        userRepository = new InMemoryUserRepository();
+        TestDatabaseSupport.resetDatabase();
+        var databaseManager = TestDatabaseSupport.databaseManager();
+        itemRepository = new JdbcItemRepository(databaseManager);
+        billRepository = new JdbcBillRepository(databaseManager);
+        transactionRepository = new JdbcTransactionRepository(databaseManager);
+        onlineStockRepository = new JdbcStockBatchRepository(databaseManager, "ONLINE");
+        userRepository = new JdbcUserRepository(databaseManager);
         discountCalculator = new PercentageDiscountCalculator(5.0);
         processOnlineSale = new ProcessOnlineSale(itemRepository, billRepository, 
                 transactionRepository, onlineStockRepository, userRepository, discountCalculator);

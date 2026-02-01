@@ -67,10 +67,39 @@ public class JdbcUserRepository implements UserRepository {
         }
     }
 
+    @Override
+    public synchronized String nextUserId() {
+        String sql = "SELECT user_id FROM users WHERE user_id LIKE 'USER-%' ORDER BY user_id DESC LIMIT 1";
+        try (Connection connection = databaseManager.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+            if (resultSet.next()) {
+                String lastId = resultSet.getString("user_id");
+                int nextValue = parseNextIdValue(lastId);
+                return String.format("USER-%06d", nextValue);
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to generate next user id", ex);
+        }
+        return "USER-000001";
+    }
+
     private User mapUser(ResultSet resultSet) throws SQLException {
         String userId = resultSet.getString("user_id");
         String username = resultSet.getString("username");
         String email = resultSet.getString("email");
         return new User(userId, username, email);
+    }
+
+    private int parseNextIdValue(String userId) {
+        if (userId == null || !userId.startsWith("USER-")) {
+            return 1;
+        }
+        try {
+            int current = Integer.parseInt(userId.substring("USER-".length()));
+            return current + 1;
+        } catch (NumberFormatException ex) {
+            return 1;
+        }
     }
 }

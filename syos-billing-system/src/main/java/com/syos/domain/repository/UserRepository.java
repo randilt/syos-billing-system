@@ -8,4 +8,5 @@ public interface UserRepository {
     void save(User user);
     Optional<User> findById(String userId);
     boolean exists(String userId);
+    String nextUserId();
 }

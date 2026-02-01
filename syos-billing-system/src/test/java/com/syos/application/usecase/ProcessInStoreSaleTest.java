@@ -5,9 +5,14 @@ import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
-import com.syos.infrastructure.repository.*;
+import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
 import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
+import com.syos.testutil.TestDatabaseSupport;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,13 +33,20 @@ class ProcessInStoreSaleTest {
     private ProcessInStoreSale processInStoreSale;
     private LocalDate today;
 
+    @BeforeAll
+    static void migrateDatabase() {
+        TestDatabaseSupport.migrate();
+    }
+
     @BeforeEach
     void setUp() {
-        itemRepository = new InMemoryItemRepository();
-        billRepository = new InMemoryBillRepository();
-        transactionRepository = new InMemoryTransactionRepository();
-        storeStockRepository = new InMemoryStockBatchRepository();
-        shelfStockRepository = new InMemoryStockBatchRepository();
+        TestDatabaseSupport.resetDatabase();
+        var databaseManager = TestDatabaseSupport.databaseManager();
+        itemRepository = new JdbcItemRepository(databaseManager);
+        billRepository = new JdbcBillRepository(databaseManager);
+        transactionRepository = new JdbcTransactionRepository(databaseManager);
+        storeStockRepository = new JdbcStockBatchRepository(databaseManager, "STORE");
+        shelfStockRepository = new JdbcStockBatchRepository(databaseManager, "SHELF");
         stockManager = new StockManager(storeStockRepository, shelfStockRepository, 
                 new ExpiryFirstStockSelectionStrategy());
         discountCalculator = new PercentageDiscountCalculator(5.0);

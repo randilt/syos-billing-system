@@ -38,7 +38,7 @@ public class ProcessOnlineSale {
         this.discountCalculator = discountCalculator;
     }
 
-    public Bill execute(String userId, Map<ItemCode, Integer> itemsWithQuantities, LocalDate date) {
+    public synchronized Bill execute(String userId, Map<ItemCode, Integer> itemsWithQuantities, LocalDate date) {
         if (userId == null || userId.trim().isEmpty()) {
             throw new IllegalArgumentException("User ID cannot be null or empty");
         }

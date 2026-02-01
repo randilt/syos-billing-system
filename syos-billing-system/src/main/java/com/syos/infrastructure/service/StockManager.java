@@ -92,7 +92,7 @@ public class StockManager {
                 .findFirst()
                 .orElseGet(() -> {
                     StockBatch newBatch = new StockBatch(
-                            com.syos.domain.factory.IdGenerator.nextBatchId(),
+                            shelfStockRepository.nextBatchId(),
                             itemCode, purchaseDate, expiryDate, 0);
                     shelfStockRepository.save(newBatch);
                     return newBatch;

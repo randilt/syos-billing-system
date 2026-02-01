@@ -82,6 +82,24 @@ public class JdbcStockBatchRepository implements StockBatchRepository {
         return 0;
     }
 
+    @Override
+    public synchronized String nextBatchId() {
+        String sql = "SELECT batch_id FROM stock_batches WHERE batch_id LIKE 'BATCH-%' " +
+                "ORDER BY batch_id DESC LIMIT 1";
+        try (Connection connection = databaseManager.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+            if (resultSet.next()) {
+                String lastId = resultSet.getString("batch_id");
+                int nextValue = parseNextIdValue(lastId);
+                return String.format("BATCH-%06d", nextValue);
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to generate next batch id", ex);
+        }
+        return "BATCH-000001";
+    }
+
     private List<StockBatch> queryBatches(String sql, StatementConfigurer configurer) {
         List<StockBatch> batches = new ArrayList<>();
         try (Connection connection = databaseManager.getConnection();
@@ -105,6 +123,18 @@ public class JdbcStockBatchRepository implements StockBatchRepository {
         LocalDate expiryDate = resultSet.getDate("expiry_date").toLocalDate();
         int quantity = resultSet.getInt("quantity");
         return new ManagedStockBatch(batchId, itemCode, purchaseDate, expiryDate, quantity, this);
+    }
+
+    private int parseNextIdValue(String batchId) {
+        if (batchId == null || !batchId.startsWith("BATCH-")) {
+            return 1;
+        }
+        try {
+            int current = Integer.parseInt(batchId.substring("BATCH-".length()));
+            return current + 1;
+        } catch (NumberFormatException ex) {
+            return 1;
+        }
     }
 
     private void updateQuantity(String batchId, int quantity) {

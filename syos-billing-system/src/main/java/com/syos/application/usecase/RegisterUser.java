@@ -19,7 +19,7 @@ public class RegisterUser {
             throw new IllegalArgumentException("Email cannot be null or empty");
         }
 
-        String userId = com.syos.domain.factory.IdGenerator.nextUserId();
+        String userId = userRepository.nextUserId();
         User user = new User(userId, username, email);
         userRepository.save(user);
         return user;
