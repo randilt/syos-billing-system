@@ -5,9 +5,7 @@ import com.syos.domain.model.StockBatch;
 import com.syos.domain.repository.StockBatchRepository;
 import com.syos.domain.service.StockSelectionStrategy;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class StockManager {
   private final StockBatchRepository storeStockRepository;
@@ -110,18 +108,5 @@ public class StockManager {
               shelfStockRepository.save(newBatch);
               return newBatch;
             });
-  }
-
-  public Map<ItemCode, Integer> getReshelvingQuantities(LocalDate currentDate) {
-    Map<ItemCode, Integer> reshelving = new HashMap<>();
-    List<StockBatch> storeBatches = storeStockRepository.findAll();
-
-    for (StockBatch batch : storeBatches) {
-      if (batch.hasQuantity() && !batch.isExpired(currentDate)) {
-        reshelving.merge(batch.getItemCode(), batch.getQuantity(), Integer::sum);
-      }
-    }
-
-    return reshelving;
   }
 }

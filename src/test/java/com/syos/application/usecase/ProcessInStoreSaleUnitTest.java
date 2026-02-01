@@ -6,7 +6,6 @@ import com.syos.application.transaction.TransactionManager;
 import com.syos.domain.event.EventPublisher;
 import com.syos.domain.event.SaleEvent;
 import com.syos.domain.event.SaleEventListener;
-import com.syos.domain.factory.ItemFactory;
 import com.syos.domain.model.*;
 import com.syos.domain.repository.BillRepository;
 import com.syos.domain.repository.ItemRepository;
@@ -74,7 +73,7 @@ class ProcessInStoreSaleUnitTest {
 
     private StubItemRepository() {
       items.put(
-          ItemCode.of("APPLE001"), ItemFactory.create(ItemCode.of("APPLE001"), "Red Apples", 2.50));
+          ItemCode.of("APPLE001"), new Item(ItemCode.of("APPLE001"), "Red Apples", Money.of(2.50)));
     }
 
     @Override

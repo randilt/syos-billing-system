@@ -5,6 +5,7 @@ import com.syos.application.usecase.ProcessInStoreSale;
 import com.syos.application.usecase.ProcessOnlineSale;
 import com.syos.application.usecase.RegisterUser;
 import com.syos.domain.event.EventPublisher;
+import com.syos.domain.factory.ReportFactory;
 import com.syos.domain.repository.BillRepository;
 import com.syos.domain.repository.ItemRepository;
 import com.syos.domain.repository.StockBatchRepository;
@@ -12,6 +13,7 @@ import com.syos.domain.repository.TransactionRepository;
 import com.syos.domain.repository.UserRepository;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
+import com.syos.domain.service.ReshelvingCalculator;
 import com.syos.domain.service.StockSelectionStrategy;
 import com.syos.infrastructure.event.StockUpdateListener;
 import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
@@ -19,7 +21,7 @@ import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcUserRepository;
-import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
+import com.syos.infrastructure.service.HybridStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.presentation.BillPrinter;
 import com.syos.presentation.ReportPrinter;
@@ -66,11 +68,13 @@ public class ApplicationContext {
     StockBatchRepository onlineStockRepository =
         new JdbcStockBatchRepository(databaseManager, "ONLINE");
 
-    StockSelectionStrategy stockStrategy = new ExpiryFirstStockSelectionStrategy();
+    StockSelectionStrategy stockStrategy = new HybridStockSelectionStrategy();
     StockManager stockManager =
         new StockManager(storeStockRepository, shelfStockRepository, stockStrategy);
     DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
     TransactionManager transactionManager = new JdbcTransactionManager(databaseManager);
+    ReshelvingCalculator reshelvingCalculator =
+        new ReshelvingCalculator(billRepository, storeStockRepository);
 
     RegisterUser registerUser = new RegisterUser(userRepository);
     EventPublisher eventPublisher = new EventPublisher();
@@ -96,6 +100,15 @@ public class ApplicationContext {
 
     BillPrinter billPrinter = new SeasonalHeaderDecorator(new StandardBillPrinter());
     ReportPrinter reportPrinter = new ReportPrinter();
+    ReportFactory reportFactory =
+        new ReportFactory(
+            billRepository,
+            itemRepository,
+            storeStockRepository,
+            shelfStockRepository,
+            onlineStockRepository,
+            reshelvingCalculator,
+            50);
     Scanner scanner = new Scanner(System.in);
     CliState state = new CliState();
 
@@ -106,18 +119,7 @@ public class ApplicationContext {
         "3",
         new StockManagementCommand(
             stockManager, storeStockRepository, onlineStockRepository, scanner, today));
-    commands.put(
-        "4",
-        new ReportsCommand(
-            reportPrinter,
-            billRepository,
-            itemRepository,
-            storeStockRepository,
-            shelfStockRepository,
-            onlineStockRepository,
-            stockManager,
-            scanner,
-            today));
+    commands.put("4", new ReportsCommand(reportPrinter, reportFactory, scanner, today));
     commands.put("5", new RegisterUserCommand(registerUser, scanner));
     commands.put("6", new ExitCommand(state));
 

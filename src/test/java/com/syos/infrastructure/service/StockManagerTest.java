@@ -3,8 +3,9 @@ package com.syos.infrastructure.service;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.syos.application.usecase.AddStock;
-import com.syos.domain.factory.ItemFactory;
+import com.syos.domain.model.Item;
 import com.syos.domain.model.ItemCode;
+import com.syos.domain.model.Money;
 import com.syos.domain.repository.ItemRepository;
 import com.syos.domain.repository.StockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
@@ -36,9 +37,9 @@ class StockManagerTest {
     shelfStockRepository = new JdbcStockBatchRepository(databaseManager, "SHELF");
     stockManager =
         new StockManager(
-            storeStockRepository, shelfStockRepository, new ExpiryFirstStockSelectionStrategy());
+            storeStockRepository, shelfStockRepository, new HybridStockSelectionStrategy());
     today = LocalDate.now();
-    itemRepository.save(ItemFactory.create(ItemCode.of("APPLE001"), "Red Apples", 2.50));
+    itemRepository.save(new Item(ItemCode.of("APPLE001"), "Red Apples", Money.of(2.50)));
   }
 
   @Test

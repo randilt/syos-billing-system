@@ -1,25 +1,25 @@
 package com.syos.application.usecase.report;
 
-import com.syos.domain.model.ItemCode;
 import com.syos.domain.repository.ItemRepository;
-import com.syos.infrastructure.service.StockManager;
+import com.syos.domain.service.ReshelvingCalculator;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
 public class ReshelvingReport extends AbstractReport {
-  private final StockManager stockManager;
+  private final ReshelvingCalculator reshelvingCalculator;
   private final ItemRepository itemRepository;
   private final LocalDate date;
 
   public ReshelvingReport(
-      StockManager stockManager, ItemRepository itemRepository, LocalDate date) {
-    if (stockManager == null) throw new IllegalArgumentException("Stock manager cannot be null");
+      ReshelvingCalculator reshelvingCalculator, ItemRepository itemRepository, LocalDate date) {
+    if (reshelvingCalculator == null)
+      throw new IllegalArgumentException("Reshelving calculator cannot be null");
     if (itemRepository == null)
       throw new IllegalArgumentException("Item repository cannot be null");
     if (date == null) throw new IllegalArgumentException("Date cannot be null");
 
-    this.stockManager = stockManager;
+    this.reshelvingCalculator = reshelvingCalculator;
     this.itemRepository = itemRepository;
     this.date = date;
   }
@@ -31,14 +31,13 @@ public class ReshelvingReport extends AbstractReport {
 
   @Override
   protected void collectData() {
-    Map<ItemCode, Integer> reshelving = stockManager.getReshelvingQuantities(date);
+    var reshelving = reshelvingCalculator.calculate(date);
 
-    reshelving.entrySet().stream()
-        .sorted((e1, e2) -> e1.getKey().getValue().compareTo(e2.getKey().getValue()))
+    reshelving.values().stream()
+        .sorted((s1, s2) -> s1.getItemCode().getValue().compareTo(s2.getItemCode().getValue()))
         .forEach(
-            entry -> {
-              ItemCode itemCode = entry.getKey();
-              int quantity = entry.getValue();
+            summary -> {
+              var itemCode = summary.getItemCode();
 
               String itemName =
                   itemRepository.findByCode(itemCode).map(item -> item.getName()).orElse("Unknown");
@@ -46,7 +45,9 @@ public class ReshelvingReport extends AbstractReport {
               Map<String, Object> row = new HashMap<>();
               row.put("itemCode", itemCode.getValue());
               row.put("itemName", itemName);
-              row.put("quantity", quantity);
+              row.put("soldQty", summary.getSoldQty());
+              row.put("availableStoreQty", summary.getAvailableStoreQty());
+              row.put("reshelvedQty", summary.getReshelvedQty());
               addRow(row);
             });
   }

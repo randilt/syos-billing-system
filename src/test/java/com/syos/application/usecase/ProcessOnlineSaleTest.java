@@ -2,7 +2,6 @@ package com.syos.application.usecase;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.syos.domain.factory.ItemFactory;
 import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
@@ -58,7 +57,7 @@ class ProcessOnlineSaleTest {
             new JdbcTransactionManager(databaseManager));
     today = LocalDate.now();
 
-    Item item = ItemFactory.create(ItemCode.of("MILK001"), "Fresh Milk", 4.50);
+    Item item = new Item(ItemCode.of("MILK001"), "Fresh Milk", Money.of(4.50));
     itemRepository.save(item);
 
     RegisterUser registerUser = new RegisterUser(userRepository);

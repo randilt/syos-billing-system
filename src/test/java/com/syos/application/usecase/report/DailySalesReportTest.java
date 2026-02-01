@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.syos.application.usecase.AddStock;
 import com.syos.application.usecase.ProcessInStoreSale;
 import com.syos.domain.event.EventPublisher;
-import com.syos.domain.factory.ItemFactory;
 import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
@@ -16,7 +15,7 @@ import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
-import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
+import com.syos.infrastructure.service.HybridStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.testutil.TestDatabaseSupport;
 import java.time.LocalDate;
@@ -44,8 +43,8 @@ class DailySalesReportTest {
     itemRepository = new JdbcItemRepository(databaseManager);
     today = LocalDate.now();
 
-    itemRepository.save(ItemFactory.create(ItemCode.of("APPLE001"), "Red Apples", 2.50));
-    itemRepository.save(ItemFactory.create(ItemCode.of("BREAD001"), "White Bread", 3.00));
+    itemRepository.save(new Item(ItemCode.of("APPLE001"), "Red Apples", Money.of(2.50)));
+    itemRepository.save(new Item(ItemCode.of("BREAD001"), "White Bread", Money.of(3.00)));
   }
 
   @Test
@@ -55,8 +54,16 @@ class DailySalesReportTest {
     DailySalesReport report = new DailySalesReport(billRepository, itemRepository, today, null);
     report.generate();
 
-    assertFalse(report.getData().isEmpty());
     assertEquals("Daily Sales Report - " + today + " (All)", report.getTitle());
+
+    var appleRow =
+        report.getData().stream()
+            .filter(row -> "APPLE001".equals(row.get("itemCode")))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Expected Apple row"));
+
+    assertEquals(2, appleRow.get("totalQuantity"));
+    assertEquals(Money.of(5.00), appleRow.get("totalRevenue"));
   }
 
   @Test
@@ -67,7 +74,14 @@ class DailySalesReportTest {
         new DailySalesReport(billRepository, itemRepository, today, TransactionType.IN_STORE);
     inStoreReport.generate();
 
-    assertFalse(inStoreReport.getData().isEmpty());
+    var breadRow =
+        inStoreReport.getData().stream()
+            .filter(row -> "BREAD001".equals(row.get("itemCode")))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Expected Bread row"));
+
+    assertEquals(1, breadRow.get("totalQuantity"));
+    assertEquals(Money.of(3.00), breadRow.get("totalRevenue"));
   }
 
   private void createTestBills() {
@@ -75,7 +89,7 @@ class DailySalesReportTest {
     StockBatchRepository storeStock = new JdbcStockBatchRepository(databaseManager, "STORE");
     StockBatchRepository shelfStock = new JdbcStockBatchRepository(databaseManager, "SHELF");
     StockManager stockManager =
-        new StockManager(storeStock, shelfStock, new ExpiryFirstStockSelectionStrategy());
+        new StockManager(storeStock, shelfStock, new HybridStockSelectionStrategy());
     DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
     TransactionRepository transactionRepository = new JdbcTransactionRepository(databaseManager);
     EventPublisher eventPublisher = new EventPublisher();
@@ -97,7 +111,8 @@ class DailySalesReportTest {
             new JdbcTransactionManager(databaseManager));
 
     Map<ItemCode, Integer> items = new HashMap<>();
-    items.put(ItemCode.of("APPLE001"), 5);
+    items.put(ItemCode.of("APPLE001"), 2);
+    items.put(ItemCode.of("BREAD001"), 1);
     processSale.execute(items, Money.of(20.0), today);
   }
 }

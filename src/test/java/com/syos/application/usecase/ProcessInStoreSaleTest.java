@@ -3,7 +3,6 @@ package com.syos.application.usecase;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.syos.domain.event.EventPublisher;
-import com.syos.domain.factory.ItemFactory;
 import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
@@ -14,7 +13,7 @@ import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
-import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
+import com.syos.infrastructure.service.HybridStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.testutil.TestDatabaseSupport;
 import java.time.LocalDate;
@@ -52,7 +51,7 @@ class ProcessInStoreSaleTest {
     shelfStockRepository = new JdbcStockBatchRepository(databaseManager, "SHELF");
     stockManager =
         new StockManager(
-            storeStockRepository, shelfStockRepository, new ExpiryFirstStockSelectionStrategy());
+            storeStockRepository, shelfStockRepository, new HybridStockSelectionStrategy());
     eventPublisher = new EventPublisher();
     eventPublisher.register(new StockUpdateListener(stockManager));
     discountCalculator = new PercentageDiscountCalculator(5.0);
@@ -66,7 +65,7 @@ class ProcessInStoreSaleTest {
             new JdbcTransactionManager(databaseManager));
     today = LocalDate.now();
 
-    Item item = ItemFactory.create(ItemCode.of("APPLE001"), "Red Apples", 2.50);
+    Item item = new Item(ItemCode.of("APPLE001"), "Red Apples", Money.of(2.50));
     itemRepository.save(item);
 
     AddStock addStock = new AddStock(storeStockRepository);

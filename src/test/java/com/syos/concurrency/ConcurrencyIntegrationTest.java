@@ -8,8 +8,8 @@ import com.syos.application.usecase.ProcessInStoreSale;
 import com.syos.application.usecase.ProcessOnlineSale;
 import com.syos.application.usecase.RegisterUser;
 import com.syos.domain.event.EventPublisher;
-import com.syos.domain.factory.ItemFactory;
 import com.syos.domain.model.Bill;
+import com.syos.domain.model.Item;
 import com.syos.domain.model.ItemCode;
 import com.syos.domain.model.Money;
 import com.syos.domain.model.TransactionType;
@@ -28,7 +28,7 @@ import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
 import com.syos.infrastructure.repository.jdbc.JdbcUserRepository;
-import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
+import com.syos.infrastructure.service.HybridStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.testutil.TestDatabaseSupport;
 import java.time.LocalDate;
@@ -77,7 +77,7 @@ class ConcurrencyIntegrationTest {
     discountCalculator = new PercentageDiscountCalculator(5.0);
     stockManager =
         new StockManager(
-            storeStockRepository, shelfStockRepository, new ExpiryFirstStockSelectionStrategy());
+            storeStockRepository, shelfStockRepository, new HybridStockSelectionStrategy());
     eventPublisher = new EventPublisher();
     eventPublisher.register(new StockUpdateListener(stockManager));
     processOnlineSale =
@@ -103,7 +103,7 @@ class ConcurrencyIntegrationTest {
   @Test
   void shouldThrowException_When_StockDepleted_Concurrently() throws InterruptedException {
     ItemCode itemCode = ItemCode.of("MILK001");
-    itemRepository.save(ItemFactory.create(itemCode, "Fresh Milk", 4.50));
+    itemRepository.save(new Item(itemCode, "Fresh Milk", Money.of(4.50)));
     User user = new RegisterUser(userRepository).execute("online_user", "online@example.com");
 
     AddStock addStock = new AddStock(onlineStockRepository);
@@ -147,7 +147,7 @@ class ConcurrencyIntegrationTest {
   @Test
   void shouldKeepStockConsistent_When_MixedTrafficOccurs() throws InterruptedException {
     ItemCode itemCode = ItemCode.of("APPLE001");
-    itemRepository.save(ItemFactory.create(itemCode, "Red Apples", 2.50));
+    itemRepository.save(new Item(itemCode, "Red Apples", Money.of(2.50)));
     User user = new RegisterUser(userRepository).execute("mixed_user", "mixed@example.com");
 
     AddStock storeStock = new AddStock(storeStockRepository);
