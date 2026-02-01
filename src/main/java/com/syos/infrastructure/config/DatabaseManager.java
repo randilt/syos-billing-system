@@ -23,6 +23,7 @@ public final class DatabaseManager {
         config.setPoolName("SyosBillingPool");
         this.dataSource = new HikariDataSource(config);
     }
+    
 
     public static DatabaseManager getInstance() {
         if (instance == null) {
