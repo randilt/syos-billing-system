@@ -41,6 +41,7 @@ public final class TestDatabaseSupport {
                 throw new IllegalStateException("MySQL not available for integration tests", ex);
             }
         }
+        flyway.repair();
         flyway.migrate();
     }
 

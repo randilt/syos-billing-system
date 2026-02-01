@@ -27,7 +27,7 @@ public class App {
         System.out.println("SYOS Billing and Stock Management System");
         System.out.println("========================================\n");
 
-    LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now();
         DatabaseManager databaseManager = DatabaseManager.getInstance();
         Flyway.configure()
                 .dataSource(databaseManager.getDataSource())
@@ -54,9 +54,7 @@ public class App {
                 itemRepository, billRepository, transactionRepository, onlineStockRepository,
                 userRepository, discountCalculator);
 
-        ensureInitialShelfStock(stockManager, shelfStockRepository, today);
-
-        System.out.println("=== INITIALIZATION COMPLETE ===\n");
+    System.out.println("=== INITIALIZATION COMPLETE ===\n");
 
         BillPrinter billPrinter = new BillPrinter();
         ReportPrinter reportPrinter = new ReportPrinter();
@@ -64,12 +62,13 @@ public class App {
         boolean running = true;
 
         while (running) {
-            System.out.println("\n=== MAIN MENU ===");
-            System.out.println("1. In-Store Sale");
-            System.out.println("2. Online Sale");
-            System.out.println("3. Reports");
-            System.out.println("4. Register User");
-            System.out.println("5. Exit");
+            System.out.println("\n=== SYOS BILLING SYSTEM ===");
+            System.out.println("1. POS Terminal (In-Store Sale)");
+            System.out.println("2. Online Store Interface");
+            System.out.println("3. Stock Management (Restock/Reshelve)");
+            System.out.println("4. Reports Dashboard");
+            System.out.println("5. User Registration");
+            System.out.println("6. Exit");
             System.out.print("Select an option: ");
 
             String choice = scanner.nextLine().trim();
@@ -82,13 +81,16 @@ public class App {
                         processOnline(scanner, processOnlineSale, billPrinter, today);
                         break;
                     case "3":
+                        manageStock(scanner, stockManager, storeStockRepository, onlineStockRepository, today);
+                        break;
+                    case "4":
                         showReports(scanner, reportPrinter, billRepository, itemRepository,
                                 storeStockRepository, shelfStockRepository, onlineStockRepository, stockManager, today);
                         break;
-                    case "4":
+                    case "5":
                         registerUser(scanner, registerUser);
                         break;
-                    case "5":
+                    case "6":
                         running = false;
                         break;
                     default:
@@ -102,27 +104,10 @@ public class App {
         System.out.println("\n=== APPLICATION EXITED ===");
     }
 
-    private static void ensureInitialShelfStock(StockManager stockManager,
-                                                StockBatchRepository shelfStockRepository,
-                                                LocalDate today) {
-        if (shelfStockRepository.getTotalStock(ItemCode.of("APPLE001")) == 0) {
-            stockManager.moveToShelf(ItemCode.of("APPLE001"), 50, today);
-        }
-        if (shelfStockRepository.getTotalStock(ItemCode.of("BREAD001")) == 0) {
-            stockManager.moveToShelf(ItemCode.of("BREAD001"), 40, today);
-        }
-        if (shelfStockRepository.getTotalStock(ItemCode.of("MILK001")) == 0) {
-            stockManager.moveToShelf(ItemCode.of("MILK001"), 30, today);
-        }
-        if (shelfStockRepository.getTotalStock(ItemCode.of("EGG001")) == 0) {
-            stockManager.moveToShelf(ItemCode.of("EGG001"), 60, today);
-        }
-    }
-
     private static void processInStore(Scanner scanner, ProcessInStoreSale useCase, BillPrinter billPrinter, LocalDate today) {
         Map<ItemCode, Integer> items = readItems(scanner);
         System.out.print("Enter cash tendered: ");
-        Money cash = Money.of(Double.parseDouble(scanner.nextLine().trim()));
+        Money cash = Money.of(readDouble(scanner, "Enter cash tendered: "));
         Bill bill = useCase.execute(items, cash, today);
         billPrinter.print(bill);
     }
@@ -143,14 +128,109 @@ public class App {
             if (codeInput.equalsIgnoreCase("done")) {
                 break;
             }
-            System.out.print("Enter quantity: ");
-            int quantity = Integer.parseInt(scanner.nextLine().trim());
+            int quantity = readInt(scanner, "Enter quantity: ");
             items.put(ItemCode.of(codeInput), quantity);
         }
         if (items.isEmpty()) {
             throw new IllegalArgumentException("No items provided");
         }
         return items;
+    }
+
+    private static void manageStock(Scanner scanner, StockManager stockManager,
+                                    StockBatchRepository storeStockRepository,
+                                    StockBatchRepository onlineStockRepository, LocalDate today) {
+        System.out.println("\n=== STOCK MANAGEMENT ===");
+        System.out.println("1. Receive New Stock");
+        System.out.println("2. Restock Shelf");
+        System.out.print("Select an option: ");
+        String choice = scanner.nextLine().trim();
+
+        switch (choice) {
+            case "1":
+                receiveStock(scanner, storeStockRepository, onlineStockRepository, today);
+                break;
+            case "2":
+                restockShelf(scanner, stockManager, today);
+                break;
+            default:
+                System.out.println("Invalid stock management option.");
+        }
+    }
+
+    private static void receiveStock(Scanner scanner,
+                                     StockBatchRepository storeStockRepository,
+                                     StockBatchRepository onlineStockRepository,
+                                     LocalDate today) {
+        System.out.print("Enter item code: ");
+        ItemCode itemCode = ItemCode.of(scanner.nextLine().trim());
+        int quantity = readInt(scanner, "Enter quantity: ");
+        LocalDate purchaseDate = readDate(scanner, "Enter purchase date (YYYY-MM-DD): ", today);
+        LocalDate expiryDate = readDate(scanner, "Enter expiry date (YYYY-MM-DD): ", today);
+        String target = readStockTarget(scanner);
+
+        StockBatchRepository repository = target.equals("STORE") ? storeStockRepository : onlineStockRepository;
+        AddStock addStock = new AddStock(repository);
+        addStock.execute(itemCode, purchaseDate, expiryDate, quantity);
+        System.out.println("Stock received successfully for " + target + ".");
+    }
+
+    private static void restockShelf(Scanner scanner, StockManager stockManager, LocalDate today) {
+        System.out.print("Enter item code: ");
+        ItemCode itemCode = ItemCode.of(scanner.nextLine().trim());
+        int quantity = readInt(scanner, "Enter quantity to move to shelf: ");
+        stockManager.moveToShelf(itemCode, quantity, today);
+        System.out.println("Shelf restocked successfully.");
+    }
+
+    private static int readInt(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                return Integer.parseInt(input);
+            } catch (NumberFormatException ex) {
+                System.out.println("Invalid number. Please try again.");
+            }
+        }
+    }
+
+    private static double readDouble(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                return Double.parseDouble(input);
+            } catch (NumberFormatException ex) {
+                System.out.println("Invalid amount. Please try again.");
+            }
+        }
+    }
+
+    private static LocalDate readDate(Scanner scanner, String prompt, LocalDate defaultDate) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) {
+                return defaultDate;
+            }
+            try {
+                return LocalDate.parse(input);
+            } catch (Exception ex) {
+                System.out.println("Invalid date. Use format YYYY-MM-DD.");
+            }
+        }
+    }
+
+    private static String readStockTarget(Scanner scanner) {
+        while (true) {
+            System.out.print("Enter target (STORE/ONLINE): ");
+            String input = scanner.nextLine().trim().toUpperCase();
+            if (input.equals("STORE") || input.equals("ONLINE")) {
+                return input;
+            }
+            System.out.println("Invalid target. Enter STORE or ONLINE.");
+        }
     }
 
     private static void showReports(Scanner scanner, ReportPrinter reportPrinter,
