@@ -2,17 +2,22 @@ package com.syos;
 
 import com.syos.application.usecase.*;
 import com.syos.application.usecase.report.*;
-import com.syos.domain.factory.ItemFactory;
 import com.syos.domain.model.*;
 import com.syos.domain.repository.*;
 import com.syos.domain.service.DiscountCalculator;
 import com.syos.domain.service.PercentageDiscountCalculator;
 import com.syos.domain.service.StockSelectionStrategy;
-import com.syos.infrastructure.repository.*;
+import com.syos.infrastructure.config.DatabaseManager;
+import com.syos.infrastructure.repository.jdbc.JdbcBillRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcItemRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcStockBatchRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcTransactionRepository;
+import com.syos.infrastructure.repository.jdbc.JdbcUserRepository;
 import com.syos.infrastructure.service.ExpiryFirstStockSelectionStrategy;
 import com.syos.infrastructure.service.StockManager;
 import com.syos.presentation.BillPrinter;
 import com.syos.presentation.ReportPrinter;
+import org.flywaydb.core.Flyway;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -23,34 +28,33 @@ public class App {
         System.out.println("========================================\n");
 
         LocalDate today = LocalDate.now();
-        LocalDate tomorrow = today.plusDays(1);
-        LocalDate nextWeek = today.plusDays(7);
-        LocalDate nextMonth = today.plusMonths(1);
+        DatabaseManager databaseManager = DatabaseManager.getInstance();
+        Flyway.configure()
+                .dataSource(databaseManager.getDataSource())
+                .locations("classpath:db/migration")
+                .load()
+                .migrate();
 
-        ItemRepository itemRepository = new InMemoryItemRepository();
-        BillRepository billRepository = new InMemoryBillRepository();
-        TransactionRepository transactionRepository = new InMemoryTransactionRepository();
-        UserRepository userRepository = new InMemoryUserRepository();
-        StockBatchRepository storeStockRepository = new InMemoryStockBatchRepository();
-        StockBatchRepository shelfStockRepository = new InMemoryStockBatchRepository();
-        StockBatchRepository onlineStockRepository = new InMemoryStockBatchRepository();
+        ItemRepository itemRepository = new JdbcItemRepository(databaseManager);
+        BillRepository billRepository = new JdbcBillRepository(databaseManager);
+        TransactionRepository transactionRepository = new JdbcTransactionRepository(databaseManager);
+        UserRepository userRepository = new JdbcUserRepository(databaseManager);
+        StockBatchRepository storeStockRepository = new JdbcStockBatchRepository(databaseManager, "STORE");
+        StockBatchRepository shelfStockRepository = new JdbcStockBatchRepository(databaseManager, "SHELF");
+        StockBatchRepository onlineStockRepository = new JdbcStockBatchRepository(databaseManager, "ONLINE");
 
         StockSelectionStrategy stockStrategy = new ExpiryFirstStockSelectionStrategy();
         StockManager stockManager = new StockManager(storeStockRepository, shelfStockRepository, stockStrategy);
         DiscountCalculator discountCalculator = new PercentageDiscountCalculator(5.0);
 
-        AddStock addStoreStock = new AddStock(storeStockRepository);
-        AddStock addOnlineStock = new AddStock(onlineStockRepository);
         RegisterUser registerUser = new RegisterUser(userRepository);
         ProcessInStoreSale processInStoreSale = new ProcessInStoreSale(
                 itemRepository, billRepository, transactionRepository, stockManager, discountCalculator);
-        ProcessOnlineSale processOnlineSale = new ProcessOnlineSale(
-                itemRepository, billRepository, transactionRepository, onlineStockRepository, 
-                userRepository, discountCalculator);
+    ProcessOnlineSale processOnlineSale = new ProcessOnlineSale(
+        itemRepository, billRepository, transactionRepository, onlineStockRepository,
+        userRepository, discountCalculator);
 
-        initializeItems(itemRepository);
-        initializeStock(addStoreStock, addOnlineStock, today, nextWeek, nextMonth);
-        moveInitialStockToShelf(stockManager, today);
+    ensureInitialShelfStock(stockManager, shelfStockRepository, today);
 
         System.out.println("=== INITIALIZATION COMPLETE ===\n");
 
@@ -116,31 +120,20 @@ public class App {
         System.out.println("\n=== DEMONSTRATION COMPLETE ===");
     }
 
-    private static void initializeItems(ItemRepository itemRepository) {
-        itemRepository.save(ItemFactory.create(ItemCode.of("APPLE001"), "Red Apples", 2.50));
-        itemRepository.save(ItemFactory.create(ItemCode.of("BREAD001"), "White Bread", 3.00));
-        itemRepository.save(ItemFactory.create(ItemCode.of("MILK001"), "Fresh Milk", 4.50));
-        itemRepository.save(ItemFactory.create(ItemCode.of("EGG001"), "Chicken Eggs", 5.00));
-        itemRepository.save(ItemFactory.create(ItemCode.of("RICE001"), "Basmati Rice", 8.00));
-    }
-
-    private static void initializeStock(AddStock addStoreStock, AddStock addOnlineStock, 
-                                       LocalDate today, LocalDate nextWeek, LocalDate nextMonth) {
-        addStoreStock.execute(ItemCode.of("APPLE001"), today, nextWeek, 100);
-        addStoreStock.execute(ItemCode.of("BREAD001"), today, nextWeek, 80);
-        addStoreStock.execute(ItemCode.of("MILK001"), today, nextWeek, 60);
-        addStoreStock.execute(ItemCode.of("EGG001"), today, nextMonth, 120);
-        addStoreStock.execute(ItemCode.of("RICE001"), today, nextMonth, 200);
-
-        addOnlineStock.execute(ItemCode.of("MILK001"), today, nextWeek, 50);
-        addOnlineStock.execute(ItemCode.of("EGG001"), today, nextMonth, 100);
-        addOnlineStock.execute(ItemCode.of("RICE001"), today, nextMonth, 150);
-    }
-
-    private static void moveInitialStockToShelf(StockManager stockManager, LocalDate today) {
-        stockManager.moveToShelf(ItemCode.of("APPLE001"), 50, today);
-        stockManager.moveToShelf(ItemCode.of("BREAD001"), 40, today);
-        stockManager.moveToShelf(ItemCode.of("MILK001"), 30, today);
-        stockManager.moveToShelf(ItemCode.of("EGG001"), 60, today);
+    private static void ensureInitialShelfStock(StockManager stockManager,
+                                                StockBatchRepository shelfStockRepository,
+                                                LocalDate today) {
+        if (shelfStockRepository.getTotalStock(ItemCode.of("APPLE001")) == 0) {
+            stockManager.moveToShelf(ItemCode.of("APPLE001"), 50, today);
+        }
+        if (shelfStockRepository.getTotalStock(ItemCode.of("BREAD001")) == 0) {
+            stockManager.moveToShelf(ItemCode.of("BREAD001"), 40, today);
+        }
+        if (shelfStockRepository.getTotalStock(ItemCode.of("MILK001")) == 0) {
+            stockManager.moveToShelf(ItemCode.of("MILK001"), 30, today);
+        }
+        if (shelfStockRepository.getTotalStock(ItemCode.of("EGG001")) == 0) {
+            stockManager.moveToShelf(ItemCode.of("EGG001"), 60, today);
+        }
     }
 }

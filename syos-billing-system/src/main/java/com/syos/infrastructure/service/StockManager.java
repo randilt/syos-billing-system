@@ -27,7 +27,7 @@ public class StockManager {
         this.selectionStrategy = selectionStrategy;
     }
 
-    public void moveToShelf(ItemCode itemCode, int quantity, LocalDate currentDate) {
+    public synchronized void moveToShelf(ItemCode itemCode, int quantity, LocalDate currentDate) {
         if (itemCode == null) throw new IllegalArgumentException("Item code cannot be null");
         if (quantity <= 0) throw new IllegalArgumentException("Quantity must be positive");
 
@@ -39,6 +39,7 @@ public class StockManager {
             int toMove = Math.min(remaining, selectedBatch.getQuantity());
 
             selectedBatch.reduceQuantity(toMove);
+            storeStockRepository.save(selectedBatch);
             if (!selectedBatch.hasQuantity()) {
                 storeBatches.remove(selectedBatch);
             }
@@ -46,6 +47,7 @@ public class StockManager {
             StockBatch shelfBatch = findOrCreateShelfBatch(itemCode, selectedBatch.getPurchaseDate(), 
                     selectedBatch.getExpiryDate(), currentDate);
             shelfBatch.addQuantity(toMove);
+        shelfStockRepository.save(shelfBatch);
 
             remaining -= toMove;
         }
@@ -55,7 +57,7 @@ public class StockManager {
         }
     }
 
-    public void reduceShelfStock(ItemCode itemCode, int quantity, LocalDate currentDate) {
+    public synchronized void reduceShelfStock(ItemCode itemCode, int quantity, LocalDate currentDate) {
         if (itemCode == null) throw new IllegalArgumentException("Item code cannot be null");
         if (quantity <= 0) throw new IllegalArgumentException("Quantity must be positive");
 
@@ -67,6 +69,7 @@ public class StockManager {
             int toReduce = Math.min(remaining, selectedBatch.getQuantity());
 
             selectedBatch.reduceQuantity(toReduce);
+            shelfStockRepository.save(selectedBatch);
             if (!selectedBatch.hasQuantity()) {
                 shelfBatches.remove(selectedBatch);
             }
